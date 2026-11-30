@@ -6,6 +6,7 @@
     "test": "node --test tests/*.test.cjs",
     "test:browser": "node tests/browser.cjs",
     "test:games": "node tests/games-browser.cjs",
+    "test:words": "node tests/words-browser.cjs",
     "test:farm-life": "node tests/farm-life-browser.cjs",
     "test:farm-map": "node tests/farm-map-browser.cjs",
     "test:animal-capacity": "node tests/animal-capacity-browser.cjs",

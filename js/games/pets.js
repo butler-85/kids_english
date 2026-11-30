@@ -176,7 +176,7 @@ const Pets = (() => {
           <aside class="farm-companion" id="farm-care" aria-label="照顾小伙伴"></aside>
         </div>
         <div id="farm-business-bottom"></div>
-        <footer class="farm-footer"><span aria-hidden="true">🌼 🌼 🌼</span><button class="picture-action" id="farm-learn" aria-label="去学字母"><span>🎈 🔤</span><small>去玩</small></button></footer>
+        <footer class="farm-footer"><span aria-hidden="true">🌼 🌼 🌼</span><button class="picture-action" id="farm-learn" aria-label="去单词探险，练习赚金币"><span>🎁 🔤</span><small>单词探险</small></button></footer>
       </div>`;
     document.querySelectorAll('[data-zone]').forEach(btn => btn.onclick = () => { goZone(btn.dataset.zone); Sound.sfx('tap'); });
     document.querySelectorAll('[data-animal]').forEach(btn => btn.onclick = () => {
@@ -187,7 +187,7 @@ const Pets = (() => {
     document.querySelectorAll('[data-plot]').forEach(btn => btn.onclick = () => tapPlot(+btn.dataset.plot));
     document.getElementById('farm-listen').onclick = () => Sound.guide('拖动地图逛农场。点小动物照顾它，点地上的鸡蛋或蜂蜜，就能捡进仓库。');
     document.getElementById('farm-adopt')?.addEventListener('click', () => openShop());
-    document.getElementById('farm-learn').onclick = () => App.show('find');
+    document.getElementById('farm-learn').onclick = () => App.show('words');
     renderCare(); FarmBusiness.mount();
     FarmLife.mount(animals.map(a => ({ ...a, adult: grown(f, a.uid), affection: careOf(f, a.uid).affection || 0 })), Store.profileId, map);
     FarmMap.mount(map, Store.profileId, selected);

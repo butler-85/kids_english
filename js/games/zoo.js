@@ -43,7 +43,8 @@ const Zoo = (() => {
           <p id="zoo-feedback" class="zoo-feedback" role="status"></p>
         </div>
       </div>
-      <button class="zoo-farm-link" data-zoo-action="farm"><span aria-hidden="true">← 🏡</span> 回农场</button>`;
+      <button class="zoo-farm-link" data-zoo-action="farm"><span aria-hidden="true">← 🏡</span> 回农场</button>
+      <button class="word-practice-link" data-zoo-action="words">🎁 单词赚金币</button>`;
     page.onclick = onClick;
     page.onkeydown = event => {
       if (['Enter', ' '].includes(event.key) && event.target.closest('[data-zoo-action="pet"]')) {
@@ -238,6 +239,7 @@ const Zoo = (() => {
     if (!button || button.disabled) return;
     const id = button.dataset.zooAnimal, action = button.dataset.zooAction;
     if (action === 'farm') { App.show('farm'); return; }
+    if (action === 'words') { App.show('words'); return; }
     if (action === 'listen') { Sound.speak(ANIMALS[selected].english); return; }
     if (activity) return;
     if (action === 'pet') { greet(); return; }

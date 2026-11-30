@@ -12,15 +12,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ABC Park">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍎</text></svg>">
-<link rel="stylesheet" href="css/style.css?v=69">
-<link rel="stylesheet" href="css/farm.css?v=69">
-<link rel="stylesheet" href="css/games.css?v=69">
-<link rel="stylesheet" href="css/child.css?v=69">
-<link rel="stylesheet" href="css/farm-life.css?v=69">
-<link rel="stylesheet" href="css/farm-map.css?v=69">
-<link rel="stylesheet" href="css/farm-growth.css?v=69">
-<link rel="stylesheet" href="css/farm-care.css?v=69">
-<link rel="stylesheet" href="css/zoo.css?v=69">
+<link rel="stylesheet" href="css/style.css?v=70">
+<link rel="stylesheet" href="css/farm.css?v=70">
+<link rel="stylesheet" href="css/games.css?v=70">
+<link rel="stylesheet" href="css/child.css?v=70">
+<link rel="stylesheet" href="css/farm-life.css?v=70">
+<link rel="stylesheet" href="css/farm-map.css?v=70">
+<link rel="stylesheet" href="css/farm-growth.css?v=70">
+<link rel="stylesheet" href="css/farm-care.css?v=70">
+<link rel="stylesheet" href="css/zoo.css?v=70">
+<link rel="stylesheet" href="css/word-practice.css?v=70">
 </head>
 <body data-screen="home">
 
@@ -45,6 +46,7 @@
       <h1>ABC Park</h1>
       <p class="sub">字母乐园 · Let's learn letters!</p>
     </div>
+    <div id="word-practice-home"></div>
     <nav class="tile-grid">
       <button class="tile" data-target="park">
         <span class="tile-icon">🌳</span>
@@ -117,6 +119,10 @@
     <footer class="play-controls"><button id="btn-mreplay" class="replay-btn" aria-label="再听一次"><span>🔊</span> 听一听</button></footer>
   </section>
 
+  <section data-screen="words" class="screen word-practice">
+    <div id="word-practice-body"></div>
+  </section>
+
   <!-- 我的农场（全屏多场景：院子/农田/宠物/鱼塘） -->
   <section data-screen="farm" class="screen">
     <div id="farm-body" class="farm-root"></div>
@@ -158,6 +164,7 @@
       <li>发音使用系统自带的英语语音（Edge / Chrome 都内置）。没有声音时先检查系统音量和浏览器是否被静音。</li>
       <li>找字母游戏从前 6 个字母（A-F）开始，某个字母<b>连续答对 5 次</b>解锁贴纸并自动解锁下一个新字母；中途答错一次，该字母的连续计数重新开始（已拿到的贴纸不会收回）。</li>
       <li>题目形式每题随机轮换（打气球 / 泡泡 / 破蛋孵动物），攒星星还会解锁更多玩法，换着玩不重样。</li>
+      <li>「单词探险」适合学完字母后进阶：听词找图、看图拼词、听词拼写，每轮 6 题。每天完成前 3 轮分别自动获得 100、100、200 金币，三种玩法共享每日奖励；答错或看提示不扣奖励。字母小游戏不占宝箱次数。按本地日期换日，奖励随当前孩子档案保存；继续练习不会重复发放当天宝箱。</li>
       <li>「看字选音」是反方向练习：看字形、从小动物的读音里选出对的，锻炼"见形知音"的回忆能力，与听音找字母互补。</li>
       <li>「我的农场」：贴纸代表已掌握的字母，在商店拼出单词（如 EGG、CAT）购买小动物和饲料。每天喂食、喂水各一次，两项都完成就成长一次，按设备本地日期零点换日。牛羊需照顾五天，其他动物需三天。漏照顾不会倒退或死亡。摸摸增加好感度，满五颗心有专属亲密动作。成年动物可在照顾面板按品种固定价出售，已收取的动物产物可在仓库或商店出售。</li>
       <li>出题按<b>遗忘曲线记忆法</b>安排：每轮前段是新字母（互不重复）、尾部复测本轮答错的字母；学过的字母按 1/2/4/7/15 天的间隔自动安排复习，答错则次日优先重现。轮长随进度 6→8 题。</li>
@@ -171,28 +178,29 @@
   </div>
 </div>
 
-<script src="js/data.js?v=69"></script>
-<script src="js/farm-call-recordings.js?v=69"></script>
-<script src="js/audio.js?v=69"></script>
-<script src="js/storage.js?v=69"></script>
-<script src="js/profiles.js?v=69"></script>
-<script src="js/confetti.js?v=69"></script>
-<script src="js/games/gameUI.js?v=69"></script>
-<script src="js/games/letterPark.js?v=69"></script>
-<script src="js/games/skins.js?v=69"></script>
-<script src="js/games/listenFind.js?v=69"></script>
-<script src="js/games/soundMatch.js?v=69"></script>
-<script src="js/games/matchCase.js?v=69"></script>
-<script src="js/games/farmArt.js?v=69"></script>
-<script src="js/games/farmMotion.js?v=69"></script>
-<script src="js/games/farmLife.js?v=69"></script>
-<script src="js/games/farmMap.js?v=69"></script>
-<script src="js/games/farmEconomy.js?v=69"></script>
-<script src="js/games/farmBusiness.js?v=69"></script>
-<script src="js/games/pets.js?v=69"></script>
-<script src="js/games/zooArt.js?v=69"></script>
-<script src="js/games/zoo.js?v=69"></script>
-<script src="js/games/stickers.js?v=69"></script>
-<script src="js/app.js?v=69"></script>
+<script src="js/data.js?v=70"></script>
+<script src="js/farm-call-recordings.js?v=70"></script>
+<script src="js/audio.js?v=70"></script>
+<script src="js/storage.js?v=70"></script>
+<script src="js/profiles.js?v=70"></script>
+<script src="js/confetti.js?v=70"></script>
+<script src="js/games/gameUI.js?v=70"></script>
+<script src="js/games/letterPark.js?v=70"></script>
+<script src="js/games/skins.js?v=70"></script>
+<script src="js/games/listenFind.js?v=70"></script>
+<script src="js/games/soundMatch.js?v=70"></script>
+<script src="js/games/matchCase.js?v=70"></script>
+<script src="js/games/farmArt.js?v=70"></script>
+<script src="js/games/farmMotion.js?v=70"></script>
+<script src="js/games/farmLife.js?v=70"></script>
+<script src="js/games/farmMap.js?v=70"></script>
+<script src="js/games/farmEconomy.js?v=70"></script>
+<script src="js/games/farmBusiness.js?v=70"></script>
+<script src="js/games/pets.js?v=70"></script>
+<script src="js/games/zooArt.js?v=70"></script>
+<script src="js/games/zoo.js?v=70"></script>
+<script src="js/games/stickers.js?v=70"></script>
+<script src="js/games/wordPractice.js?v=70"></script>
+<script src="js/app.js?v=70"></script>
 </body>
 </html>

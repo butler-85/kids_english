@@ -8,6 +8,7 @@ const App = (() => {
     farm: { enter: () => Pets.enterFarm(), leave: () => Pets.leave() },
     shop: { enter: () => Pets.enterShop(), leave: () => Pets.leave() },
     zoo: Zoo,
+    words: WordPractice,
     stickers: Stickers,
   };
 
@@ -31,7 +32,7 @@ const App = (() => {
     document.body.dataset.screen = name;
     $('#topbar').classList.toggle('gate-hidden', name === 'gate'); // 档案选择页隐藏顶栏
     refreshStars();
-    if (name === 'home') updateWhoChip();
+    if (name === 'home') { updateWhoChip(); WordPractice.renderHome(); }
     const mod = MODULES[name];
     if (mod && mod.enter) mod.enter();
     window.scrollTo(0, 0);
@@ -175,4 +176,4 @@ const App = (() => {
 })();
 
 // 浏览器自动化测试钩子
-window.__abc = { App, Store, Sound, Confetti, ABC, Profiles, Skins, LetterPark, ListenFind, SoundMatch, MatchCase, Pets, FarmEconomy, FarmBusiness, FarmLife, FarmMap, Stickers };
+window.__abc = { App, Store, Sound, Confetti, ABC, Profiles, Skins, LetterPark, ListenFind, SoundMatch, MatchCase, Pets, FarmEconomy, FarmBusiness, FarmLife, FarmMap, Stickers, WordPractice };
