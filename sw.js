@@ -2,9 +2,9 @@
  * 策略：字体/图标缓存优先；页面与代码网络优先（更新即时生效）+ 离线回退
  * 本地 http:// 访问时不注册（见 app.js），避免开发时缓存旧文件
  */
-const VERSION = 'v70';
+const VERSION = 'v71';
 const CACHE = 'abc-park-' + VERSION;
-const ASSET_V = '?v=70'; // 与 index.html 中的资源版本号保持一致
+const ASSET_V = '?v=71'; // 与 index.html 中的资源版本号保持一致
 const FARM_AUDIO = [
   'chick', 'hen', 'kitten', 'cat', 'puppy', 'dog', 'purr', 'bee', 'fish', 'calf', 'cow', 'lamb', 'sheep',
   ...['chick', 'cat', 'dog', 'bee', 'fish', 'cow', 'sheep'].flatMap(species =>
@@ -26,6 +26,7 @@ const CORE = [
   'css/word-practice.css' + ASSET_V,
   'js/data.js' + ASSET_V,
   'js/farm-call-recordings.js' + ASSET_V,
+  'js/word-recordings.js' + ASSET_V,
   'js/audio.js' + ASSET_V,
   'js/storage.js' + ASSET_V,
   'js/profiles.js' + ASSET_V,

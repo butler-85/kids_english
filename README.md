@@ -114,7 +114,9 @@ HTTPS 和 localhost 已启用 Service Worker 离线缓存；页面和代码优�
 
 ## 技术说明
 
-- 前端纯 HTML/CSS/JS，无框架无构建。英语语音使用浏览器 Web Speech API，游戏提示音使用 WebAudio，农场音效使用本地 MP3。页面和录音可通过 Service Worker 离线使用。
+`cat` 的单独播报使用随项目保存的美式英语真人词条录音（v71），听写、重播、提示、答对反馈及商店共用同一段声音，按原速和原音调播放，离线可用。其余单词继续使用浏览器语音，优先匹配本机同地区英语语音，单词不再升调，语速为 0.92。真人录音无法播放时才退回系统语音；来源与许可见 [单词录音说明](sounds/words-en-us/CREDITS.md)。
+
+- 前端纯 HTML/CSS/JS，无框架无构建。单词优先使用已收录的真人词条，其余语音使用浏览器 Web Speech API；游戏提示音使用 WebAudio，农场音效使用本地 MP3。页面和录音可通过 Service Worker 离线使用。
 - 后端 `server/app.py`：Python 标准库实现（http.server + sqlite3），零依赖，
   同进程托管静态站点与 `/api/*`；数据只有 `server/data/abc.db` 一个文件。
 - 进度同步策略：每次变更立即写本机 localStorage + 节流上传云端；
@@ -275,6 +277,7 @@ npm test
 npm run test:browser
 npm run test:games
 npm run test:words
+npm run test:pronunciation
 npm run preview
 ```
 
@@ -285,6 +288,8 @@ npm run preview
 `npm run test:games` 验证三个小游戏的整轮答题、温和提示、三种寻宝场景、语音角色高亮、重播、火车配对与切页清理；检查 320／390／820 像素宽度、四选项和八题进度条，截图输出到 `test-results/game-*.png`。
 
 `npm run test:words` 在独立访客存档中完成三种单词练习，验证整词提示、重复字母、每日奖励上限、刷新读档、换日和档案隔离，并用练习所得金币实际引入大象。还覆盖静音、切页清理、六字母词和 320／390／820 像素布局，截图输出到 `test-results/word-*.png`。单词与金币规则也包含在 `npm test` 中。
+
+`npm run test:pronunciation` 使用实际录音和浏览器音频解码，核验 `cat` 的听写、重播、提示、答对反馈、原速原调、离线与直接打开 HTML 的播放，以及静音、切页和语音队列衔接。系统 TTS 事件仍使用模拟器；自动测试不能代替实际设备试听。
 
 ## 目录结构
 
@@ -323,4 +328,4 @@ kids_english/
 
 除第三方资源及另有许可声明的文件外，本项目采用 [GNU General Public License v3.0](LICENSE)（SPDX：`GPL-3.0-only`）。
 
-第三方依赖、字体和音频保留各自原有许可证。字体许可见 [字体清单](fonts/FONTS-LICENSE.md)，音频来源、署名及许可见 [音频素材说明](sounds/farm-v1/CREDITS.md)。
+第三方依赖、字体和音频保留各自原有许可证。字体许可见 [字体清单](fonts/FONTS-LICENSE.md)，音频来源、署名及许可见 [农场音频素材说明](sounds/farm-v1/CREDITS.md) 和 [单词录音说明](sounds/words-en-us/CREDITS.md)。

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
-function harness({ tts = true } = {}) {
+function harness({ tts = true, words = false } = {}) {
   let now = 0, nextId = 0;
   const timers = new Map(), spoken = [], audios = [], events = {}, windowEvents = {};
   const synth = { speaking: false, pending: false, paused: false,
@@ -21,6 +21,7 @@ function harness({ tts = true } = {}) {
     window: { ...(tts ? { speechSynthesis: synth } : {}), addEventListener: (name, fn) => windowEvents[name] = fn },
     document: { hidden: false, addEventListener: (name, fn) => events[name] = fn },
     speechSynthesis: synth, SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } }, Audio,
+    ...(words ? { WORD_RECORDINGS: { cat: 'data:audio/wav;base64,Y2F0' }, atob: s => Buffer.from(s, 'base64').toString('binary') } : {}),
     fetch: async () => ({ ok: true, json: async () => ({ A: 'a.mp3', B: 'b.mp3' }) }),
     setTimeout: (fn, delay = 0) => { const id = ++nextId; timers.set(id, { at: now + delay, fn }); return id; },
     clearTimeout: id => timers.delete(id),
@@ -92,6 +93,124 @@ test('rapid spelling preserves every repeated letter and completes after the who
   h.sound.speak('egg', { now: false, onDone: () => done++ });
   for (let i = 0; i < 5; i++) { h.start(); h.end(); }
   assert.deepEqual(h.spoken.map(u => u.text), ['egg', 'E', 'G', 'G', 'egg']); assert.equal(done, 1);
+});
+
+test('matching local English locale comes before preferred voice names; vocabulary keeps natural pitch', () => {
+  const h = harness();
+  h.synth.getVoices = () => [
+    { name: 'Samantha UK', lang: 'en-GB', localService: true },
+    { name: 'David', lang: 'en-US', localService: true },
+    { name: 'Google US English', lang: 'en-US', localService: false },
+  ];
+  h.sound.speak('hat');
+  assert.equal(h.spoken[0].voice.name, 'David');
+  assert.equal(h.spoken[0].rate, .92); assert.equal(h.spoken[0].pitch, 1);
+  h.sound.speak('A'); assert.equal(h.spoken[1].rate, .8);
+  h.sound.speak('hat', { rate: .7, pitch: 1.2 });
+  assert.equal(h.spoken[2].rate, .7); assert.equal(h.spoken[2].pitch, 1.2);
+});
+
+test('a recorded cat queues between speech and letters, with one completion and no TTS duplicate', () => {
+  const h = harness({ words: true }), starts = []; let done = 0;
+  h.sound.speakSeq(['Yes!', 'CAT!', 'T'], 180, { onStart: text => starts.push(text) }, () => done++);
+  h.start(); h.end(); h.advance(180);
+  const audio = h.audios[0];
+  assert.ok(audio.src.startsWith('data:audio/wav;'));
+  assert.equal(audio.playbackRate, 1);
+  audio.onplaying(); audio.onplaying();
+  assert.deepEqual(starts, ['Yes!', 'CAT!']);
+  h.advance(800); assert.equal(h.spoken.length, 1, 'next line waits for actual recording end');
+  const staleEnd = audio.onended; staleEnd(); staleEnd(); h.advance(180);
+  h.start(); h.end(); h.advance(60000);
+  assert.deepEqual(h.spoken.map(u => u.text), ['Yes!', 'T']);
+  assert.equal(done, 1);
+});
+
+test('recorded vocabulary works without system TTS and does not replace sentences or letter names', () => {
+  const h = harness({ tts: false, words: true }); let done = 0;
+  h.sound.speak('cat', { onDone: () => done++ });
+  h.audios[0].onplaying(); h.audios[0].onended(); h.advance(0);
+  assert.equal(done, 1); assert.equal(h.spoken.length, 0);
+  const other = harness({ words: true });
+  for (const text of ['C', 'Kate', 'C is for cat!']) other.sound.speak(text);
+  assert.equal(other.audios.length, 0);
+  assert.deepEqual(other.spoken.map(u => u.text), ['C', 'Kate', 'C is for cat!']);
+});
+
+test('recording failure or a stalled load falls back once, and late rejection cannot duplicate speech', async () => {
+  const h = harness({ words: true });
+  h.sound.speak('CAT');
+  const failed = h.audios[0]; failed.onerror(); failed.reject(new Error('late'));
+  await Promise.resolve();
+  assert.equal(failed.paused, true);
+  assert.deepEqual(h.spoken.map(u => u.text), ['cat']);
+  assert.equal(h.spoken[0].pitch, 1);
+  h.sound.speak('cat'); h.advance(4000);
+  assert.equal(h.audios[1].paused, true);
+  assert.deepEqual(h.spoken.map(u => u.text), ['cat', 'cat']);
+});
+
+test('recorded words cancel on replay, mute and page changes without stale callbacks', async () => {
+  const h = harness({ words: true }); let done = 0;
+  h.sound.speak('cat', { onDone: () => done++ });
+  const old = h.audios[0], staleEnd = old.onended;
+  h.sound.speak('cat', { onDone: () => done++ });
+  assert.equal(old.paused, true); staleEnd(); old.reject(new Error('late')); await Promise.resolve();
+  h.sound.setMuted(true); h.advance(0);
+  assert.equal(h.audios[1].paused, true); assert.equal(done, 1); assert.equal(h.spoken.length, 0);
+  h.sound.setMuted(false); h.sound.speak('cat', { onDone: () => done++ });
+  h.sound.stop(); h.advance(20000); assert.equal(done, 1); assert.equal(h.audios[2].paused, true);
+});
+
+test('backgrounding stops a recorded prompt; sequences resume without leaving two players active', () => {
+  const h = harness({ words: true }); let done = 0;
+  h.sound.speak('cat', { once: true, onDone: () => done++ });
+  h.context.document.hidden = true; h.events.visibilitychange();
+  assert.equal(h.audios[0].paused, true); assert.equal(done, 1);
+  h.context.document.hidden = false; h.events.visibilitychange();
+  assert.equal(h.audios.length, 1, 'single-reading question does not repeat on return');
+  h.sound.speakSeq(['cat', 'Yes!']);
+  h.context.document.hidden = true; h.events.visibilitychange();
+  h.context.document.hidden = false; h.events.visibilitychange();
+  assert.equal(h.audios[1].paused, true); assert.equal(h.audios.length, 3);
+  h.audios[2].onended(); h.advance(200);
+  assert.deepEqual(h.spoken.map(u => u.text), ['Yes!']);
+});
+
+test('Web Audio decodes a word once and discards a cancelled decode before it can start playback', async () => {
+  const h = harness({ words: true }), sources = []; let decode, decodes = 0, done = 0;
+  h.context.window.AudioContext = class {
+    constructor() { this.state = 'running'; }
+    decodeAudioData(bytes, resolve) { decodes++; decode = resolve; }
+    createBufferSource() {
+      const source = { connect() {}, disconnect() {}, start() { this.started = true; }, stop() { this.stopped = true; } };
+      sources.push(source); return source;
+    }
+  };
+  h.sound.init();
+  h.sound.speak('cat', { onDone: () => done++ });
+  h.sound.speak('cat', { onDone: () => done++ });
+  decode({ duration: .522 }); await Promise.resolve(); await Promise.resolve();
+  assert.equal(decodes, 1); assert.equal(sources.length, 1); assert.equal(sources[0].started, true);
+  const stale = sources[0].onended;
+  h.sound.setMuted(true); h.advance(0); stale(); h.advance(20000);
+  assert.equal(sources[0].stopped, true); assert.equal(done, 1);
+  assert.equal(h.audios.length, 0); assert.equal(h.spoken.length, 0);
+});
+
+test('a failed Web Audio decode uses media playback without an unhandled promise or duplicate TTS', async () => {
+  const h = harness({ words: true });
+  h.context.window.AudioContext = class {
+    constructor() { this.state = 'running'; }
+    decodeAudioData(bytes, resolve, reject) {
+      const error = new Error('decode unavailable'); reject(error); return Promise.reject(error);
+    }
+  };
+  h.sound.init(); h.sound.speak('cat');
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(h.audios.length, 1); assert.equal(h.spoken.length, 0);
+  h.audios[0].onended(); h.advance(20000);
+  assert.equal(h.spoken.length, 0);
 });
 test('repeated care feedback is coalesced without interrupting active speech', () => {
   const h = harness(); h.sound.speak('Hello');

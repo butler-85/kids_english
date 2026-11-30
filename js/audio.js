@@ -1,7 +1,7 @@
 /* 声音引擎：
- * 1) 语音 = 浏览器 Web Speech API（优先本机英语语音；离线能力取决于设备语音包）
+ * 1) 单词优先使用已收录的真人录音，其余语音 = 浏览器 Web Speech API（优先本机同地区语音）
  * 2) 音效 = WebAudio 现场合成（点击/答对/答错/星星/胜利）
- * 3) 农场使用本地动物录音和动作拟音；字母录音由 sounds/manifest.json 单独登记
+ * 3) 农场使用本地动物录音和动作拟音；字母录音由 sounds/manifest.json 登记，单词录音见 word-recordings.js
  */
 const Sound = (() => {
   const hasTTS = 'speechSynthesis' in window;
@@ -9,6 +9,7 @@ const Sound = (() => {
   let muted = false;
   let voice = null;
   let soundManifest = null; // { "A": "a.mp3", ... }，来自 sounds/manifest.json
+  const wordClipBuffers = new Map();
   let animalPlayback = null;
   const animalClipBuffers = new Map();
   function releaseAnimalMedia(playback) {
@@ -41,7 +42,9 @@ const Sound = (() => {
     const prefix = lang.split('-')[0].toLowerCase();
     const en = vs.filter(v => v.lang.toLowerCase().startsWith(prefix));
     const local = en.filter(v => v.localService);
-    const pool = local.length ? local : en;
+    const available = local.length ? local : en;
+    const exact = available.filter(v => v.lang.toLowerCase() === lang.toLowerCase());
+    const pool = exact.length ? exact : available;
     for (const name of PREFERRED) {
       const hit = pool.find(v => v.name.includes(name));
       if (hit) return hit;
@@ -86,6 +89,7 @@ const Sound = (() => {
     timers.forEach(clearTimeout); timers.clear();
     queue = [];
     suspendedJobs = [];
+    current?.clip?.stop();
     if (current && current.utterance) {
       current.utterance.onstart = current.utterance.onend = current.utterance.onerror = null;
     }
@@ -115,6 +119,7 @@ const Sound = (() => {
   function pump() {
     if (current || !queue.length) return;
     const job = queue.shift();
+    job.clip = null;
     current = job;
     const token = generation;
     const valid = () => token === generation && current === job;
@@ -126,8 +131,79 @@ const Sound = (() => {
     };
     const next = () => {
       if (!valid()) return;
-      if (muted || !hasTTS || job.index >= job.lines.length) { later(finish, 0); return; }
-      playLine(job.lines[job.index++], 0);
+      if (muted || job.index >= job.lines.length) { later(finish, 0); return; }
+      const text = job.lines[job.index++];
+      const word = text.trim().replace(/[.!?]+$/, '').toLowerCase();
+      const clips = typeof WORD_RECORDINGS === 'undefined' ? null : WORD_RECORDINGS;
+      const clip = (job.opts.lang || 'en-US').startsWith('en') && clips && Object.prototype.hasOwnProperty.call(clips, word) ? clips[word] : null;
+      if (clip) playWordClip(text, clip);
+      else if (hasTTS) playLine(text, 0);
+      else later(next, 0);
+    };
+    // Recorded vocabulary belongs to this same queue: a word must finish before the next letter/line.
+    // Web Audio uses the context unlocked by the original tap, including queued playback on Safari.
+    const playWordClip = (text, dataURL) => {
+      let settled = false, started = false, audio = null, source = null, startTimer, endTimer;
+      const clean = () => {
+        clearTimeout(startTimer); clearTimeout(endTimer);
+        timers.delete(startTimer); timers.delete(endTimer);
+        if (audio) { audio.onplaying = audio.onended = audio.onerror = null; audio.pause(); audio = null; }
+        if (source) { source.onended = null; source.stop(); source.disconnect(); source = null; }
+        if (job.clip === playback) job.clip = null;
+      };
+      const playback = job.clip = { stop: () => { settled = true; clean(); } };
+      const live = () => valid() && !settled;
+      const end = () => {
+        if (!live()) return;
+        settled = true; clean(); later(next, job.index < job.lines.length ? job.gap : 0);
+      };
+      const fallback = () => {
+        if (!live()) return;
+        settled = true; clean();
+        if (hasTTS) playLine(text.toLowerCase(), 0); else later(next, 0);
+      };
+      const start = () => {
+        if (!live() || started) return;
+        started = true;
+        clearTimeout(startTimer); timers.delete(startTimer);
+        endTimer = later(fallback, 12000);
+        job.opts.onStart?.(text);
+      };
+      const media = () => {
+        if (!live()) return;
+        try {
+          audio = new Audio(dataURL);
+          audio.setAttribute('playsinline', '');
+          audio.playbackRate = 1;
+          audio.onplaying = start; audio.onended = end; audio.onerror = fallback;
+          audio.play()?.catch(fallback);
+        } catch (e) { fallback(); }
+      };
+      startTimer = later(fallback, 4000);
+      if (!ctx) { media(); return; }
+      (async () => {
+        if (ctx.state !== 'running') await ctx.resume();
+        if (!live()) return;
+        if (ctx.state !== 'running') { media(); return; }
+        if (!wordClipBuffers.has(dataURL)) {
+          const bytes = Uint8Array.from(atob(dataURL.slice(dataURL.indexOf(',') + 1)), ch => ch.charCodeAt(0));
+          const decoding = new Promise((resolve, reject) => {
+            // Engines may report decode failure through both the callback and returned promise.
+            ctx.decodeAudioData(bytes.buffer, resolve, reject)?.catch(reject);
+          });
+          wordClipBuffers.set(dataURL, decoding);
+          decoding.catch(() => wordClipBuffers.delete(dataURL));
+        }
+        const buffer = await wordClipBuffers.get(dataURL);
+        if (!live()) return;
+        source = ctx.createBufferSource(); source.buffer = buffer;
+        source.connect(ctx.destination); source.onended = end;
+        source.start(); start();
+      })().catch(() => {
+        if (!live()) return;
+        if (source) { source.onended = null; source.disconnect(); source = null; }
+        media();
+      });
     };
     const playLine = (text, attempt) => {
       if (!valid()) return;
@@ -138,8 +214,9 @@ const Sound = (() => {
       voice = voice || pickVoice();
       const selectedVoice = u.lang === 'en-US' ? voice : pickVoice(u.lang);
       if (selectedVoice) u.voice = selectedVoice;
-      u.rate = job.opts.rate ?? DEFAULT_RATE;
-      u.pitch = job.opts.pitch ?? 1.05;
+      const vocabulary = u.lang.startsWith('en') && /^[a-z]{2,}[.!?]*$/i.test(text.trim());
+      u.rate = job.opts.rate ?? (vocabulary ? 0.92 : DEFAULT_RATE);
+      u.pitch = job.opts.pitch ?? (vocabulary ? 1 : 1.05);
       const clean = () => {
         clearTimeout(startTimer); clearTimeout(endTimer);
         timers.delete(startTimer); timers.delete(endTimer);
