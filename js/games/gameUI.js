@@ -8,6 +8,49 @@ const GameUI = (() => {
     { id: 'dog', name: '小狗', color: '#c5a58c' },
   ];
   let feedbackAt = 0;
+  function spellingInput(word, row, eraseButton) {
+    const target = word.toUpperCase(), slots = [...row.children];
+    let answer = '';
+    function render() {
+      slots.forEach((slot, i) => {
+        slot.textContent = answer[i] || '';
+        slot.classList.toggle('filled', i < answer.length);
+        slot.classList.toggle('current', i === answer.length);
+        slot.setAttribute('aria-label', `第 ${i + 1} 个字母，${answer[i] || '空白'}`);
+      });
+      row.classList.toggle('incorrect', answer.length === target.length && answer !== target);
+      eraseButton.disabled = !answer;
+    }
+    render();
+    return {
+      get answer() { return answer; },
+      get solved() { return answer === target; },
+      add(letter) {
+        answer += letter;
+        render();
+        if (answer.length < target.length) return 'incomplete';
+        return answer === target ? 'correct' : 'incorrect';
+      },
+      erase() { answer = answer.slice(0, -1); render(); },
+      reset() { answer = ''; render(); },
+      readHint(isOpen, onFinish) {
+        const until = performance.now() + 2200 + 250 * target.length;
+        let finished = false;
+        function finish(timedOut = false) {
+          if (finished || !isOpen()) return;
+          finished = true;
+          clearTimeout(deadline);
+          if (timedOut) Sound.stop();
+          onFinish();
+        }
+        // Recover even if the device never reports that speech has finished.
+        const deadline = App.after(() => finish(true), 7000);
+        Sound.speak(word.toLowerCase(), { once: true, onDone: () => {
+          if (!finished && isOpen()) App.after(finish, Math.max(0, until - performance.now()));
+        } });
+      },
+    };
+  }
   function character(id = 'bear') {
     const c = CHARACTERS.find(c => c.id === id) || CHARACTERS[0];
     let ears = '<circle cx="37" cy="37" r="17"/><circle cx="103" cy="37" r="17"/>';
@@ -83,5 +126,5 @@ const GameUI = (() => {
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
   });
-  return { CHARACTERS, character, scenery, prepare, progress, feedback, advance, train, boardTrain, win };
+  return { CHARACTERS, character, scenery, prepare, progress, feedback, advance, train, boardTrain, win, spellingInput };
 })();

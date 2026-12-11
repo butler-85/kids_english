@@ -19,11 +19,35 @@ const Zoo = (() => {
   const FEED_DURATION = 4000;
   const HUNT_DURATION = 5500;
   const SHOW_DURATION = 30;
+  // Feed cues are in seconds from the start of the corresponding food animation.
+  const MEALS = {
+    elephant: [[0, 'leaves'], [1.45, 'leaves'], [2.65, 'chew', 'bite']],
+    giraffe: [[0, 'leaves'], [1.75, 'leaves', 'bite'], [2.55, 'chew']],
+    monkey: [[0, 'leaves'], [2.12, 'snap'], [2.7, 'chew', 'bite']],
+    panda: [[0, 'leaves'], [1.93, 'snap', 'bite'], [2.75, 'chew']],
+    penguin: [[0, 'water'], [1.42, 'snap'], [2.53, 'gulp', 'bite']],
+    parrot: [[0, 'wings'], [2.46, 'snap', 'bite'], [2.96, 'chew']],
+    kangaroo: [[0, 'leaves'], [1.55, 'chew', 'bite'], [2.48, 'chew']],
+    snake: [[0, 'leaves'], [1.13, 'hiss'], [2.14, 'gulp', 'bite']],
+    lion: [[0, 'leaves'], [1.05, 'steps'], [2.05, 'steps'], [3.12, 'swoosh'], [4.02, 'roll', 'bite']],
+  };
+  // [sound, repeat interval in seconds], matched to the motion in each act.
+  const SHOW_CUES = {
+    elephant: [['gulp', 2.7], ['water', 2.2], ['water', 3.2]],
+    giraffe: [['leaves', 3], ['steps', 2], ['leaves', 3.2]],
+    monkey: [['steps', 2.2], ['swoosh', 1.8], ['chatter', 2]],
+    panda: [['leaves', 2.7], ['roll', 3.8], ['chatter', 2.8]],
+    penguin: [['steps', 1.4], ['ice', 4], ['wings', 2.3]],
+    parrot: [['wings', 2.6], ['wings', 1.84], ['chirp', 2.7]],
+    kangaroo: [['leaves', 2.8], ['bounds', 4], ['steps', 2]],
+    snake: [['hiss', 3], ['leaves', 1.6], ['hiss', 3]],
+    lion: [['steps', 1.65], ['rumble', 3.5], ['rumble', 2.8]],
+  };
   const animalIds = Object.keys(ANIMALS);
   const coins = amount => `<span class="zoo-coins"><span class="coin-icon" aria-hidden="true">●</span> ${amount}<small>金币</small></span>`;
   const owns = (farm, id) => farm.zoo?.[id] === true;
   const root = () => document.getElementById('zoo-body');
-  let selected, confirming, activity, message, show;
+  let selected, confirming, activity, message, playback;
   let preyIndex = 0;
   const currentPrey = () => selected === 'lion' ? LION_PREY[preyIndex] : null;
   const feedDuration = prey => prey ? HUNT_DURATION : FEED_DURATION;
@@ -61,7 +85,7 @@ const Zoo = (() => {
     render();
   }
   function leave() {
-    stopShow();
+    stopPlayback();
     activity = '';
     confirming = false;
     root().onclick = null;
@@ -108,7 +132,7 @@ const Zoo = (() => {
       <button class="zoo-listen" data-zoo-action="listen" aria-label="听${animal.name}的英文名称">🔊</button>
     </div>
     <div class="zoo-stage" data-animal="${selected}" data-unlocked="${resident}" data-activity="${activity}" ${feeding ? `style="--zoo-feed-time: ${feedDuration(prey)}ms"` : ''}>
-      ${ZooArt.scene(selected, feeding ? prey?.id : undefined, { unlocked: resident, interactive: resident && !activity, label: animal.name })}
+      ${ZooArt.scene(selected, feeding ? prey?.id : undefined, { unlocked: resident, feeding, interactive: resident && !activity, label: animal.name })}
       ${resident && !activity ? '<span class="zoo-touch-cue" aria-hidden="true">👆</span>' : ''}
     </div>
     ${activity === 'show' ? `<div class="zoo-timeline">
@@ -125,6 +149,7 @@ const Zoo = (() => {
   }
   function visibilityChanged() {
     root()?.querySelector('.zoo-stage')?.classList.toggle('zoo-paused', document.hidden);
+    if (playback) tick();
   }
   function releaseHold() {
     const stage = root().querySelector('.zoo-stage');
@@ -179,11 +204,8 @@ const Zoo = (() => {
     message = action === 'feed' ? (prey ? '狮子在追' + prey.name : animal.name + '在吃' + animal.food) : '';
     render(true);
     Sound.stop();
-    if (action === 'show') startShow(animal);
-    else App.after(() => {
-      if (prey) preyIndex = (preyIndex + 1) % LION_PREY.length;
-      finishActivity(action, prey ? '狮子抓住' + prey.name + '啦！' : animal.name + '吃完啦！');
-    }, feedDuration(prey));
+    Sound.init();
+    startPlayback(animal, prey);
   }
   function finishActivity(action, text) {
     const button = root().querySelector(`[data-zoo-action="${action}"]`);
@@ -193,46 +215,80 @@ const Zoo = (() => {
     render();
     if (restoreFocus) focusAction(action);
   }
-  function stopShow() {
-    if (!show) return;
-    clearInterval(show.timer);
-    document.removeEventListener('visibilitychange', updateShow);
-    show = null;
+  function stopPlayback() {
+    if (playback) clearInterval(playback.timer);
+    playback = null;
+    Sound.stopZoo();
   }
-  function startShow(animal) {
+  function startPlayback(animal, prey) {
     const page = root();
-    show = {
-      animal, elapsed: 0, lastTick: performance.now(), active: !document.hidden, phase: -1,
+    playback = {
+      animal, prey, elapsed: 0, lastTick: performance.now(), active: !document.hidden, phase: -1, cycle: -1, nextCue: 0,
       stage: page.querySelector('.zoo-stage'), progress: page.querySelector('#zoo-show-progress'),
       timeLabel: page.querySelector('#zoo-show-time'), actLabel: page.querySelector('#zoo-show-act'),
       labels: [...page.querySelectorAll('[data-act]')],
-      timer: setInterval(updateShow, 125),
+      timer: setInterval(tick, 80),
     };
-    document.addEventListener('visibilitychange', updateShow);
-    updateShow();
+    tick();
   }
-  function updateShow() {
-    if (!show) return;
+  function tick() {
+    const track = playback;
+    if (!track) return;
     const now = performance.now();
-    if (show.active) show.elapsed += now - show.lastTick;
-    show.lastTick = now;
-    show.active = !document.hidden;
-    show.stage.classList.toggle('zoo-paused', !show.active);
-    const seconds = show.elapsed / 1000;
+    if (track.active) track.elapsed += now - track.lastTick;
+    track.lastTick = now;
+    track.active = !document.hidden;
+    if (!track.active) return;
+    const seconds = track.elapsed / 1000;
+    if (activity === 'feed') updateMeal(track, seconds);
+    else updateShow(track, seconds);
+  }
+  function updateMeal(track, seconds) {
+    const duration = feedDuration(track.prey) / 1000;
+    if (seconds >= duration) {
+      if (track.prey) preyIndex = (preyIndex + 1) % LION_PREY.length;
+      stopPlayback();
+      finishActivity('feed', track.prey ? '狮子抓住' + track.prey.name + '啦！' : track.animal.name + '吃完啦！');
+      return;
+    }
+    const cues = MEALS[selected];
+    let sound;
+    while (track.nextCue < cues.length && seconds >= cues[track.nextCue][0]) {
+      const [, cue, beat] = cues[track.nextCue++];
+      sound = cue;
+      if (beat) track.stage.dataset.mealBeat = beat;
+    }
+    if (seconds >= duration - .68 && track.stage.dataset.mealBeat !== 'happy') {
+      track.stage.dataset.mealBeat = 'happy';
+      sound = 'chime';
+    }
+    if (sound) Sound.zooCue(sound);
+  }
+  function updateShow(show, seconds) {
     if (seconds >= SHOW_DURATION) {
-      stopShow();
+      stopPlayback();
       finishActivity('show', '表演结束');
+      Sound.zooCue('chime');
       return;
     }
     show.progress.value = seconds;
     show.timeLabel.textContent = Math.floor(seconds) + ' / ' + SHOW_DURATION + ' 秒';
     let phase = show.phase;
     while (phase + 1 < PHASES.length && seconds >= PHASES[phase + 1].at) phase++;
-    if (phase === show.phase) return;
-    show.phase = phase;
-    show.stage.dataset.phase = PHASES[phase].id;
-    show.actLabel.textContent = show.animal.acts[phase];
-    show.labels.forEach((label, index) => label.classList.toggle('current', phase === index));
+    if (phase !== show.phase) {
+      Sound.stopZoo();
+      show.phase = phase;
+      show.cycle = -1;
+      show.stage.dataset.phase = PHASES[phase].id;
+      show.actLabel.textContent = show.animal.acts[phase];
+      show.labels.forEach((label, index) => label.classList.toggle('current', phase === index));
+    }
+    const [cue, period] = SHOW_CUES[selected][phase];
+    const cycle = Math.floor((seconds - PHASES[phase].at) / period);
+    if (cycle !== show.cycle) {
+      show.cycle = cycle;
+      Sound.zooCue(cue);
+    }
   }
   function onClick(event) {
     const button = event.target.closest('button, [data-zoo-action="pet"]');

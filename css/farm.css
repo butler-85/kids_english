@@ -88,10 +88,6 @@ body[data-screen="farm"] [data-screen="farm"].screen.active { position: relative
 .seed-picker button > span { font-size: 44px; }
 .seed-picker button small { font-size: 11px; }
 .seed-picker button:disabled { opacity: .45; }
-.crop-detail { text-align: center; max-width: 450px; margin: auto; }
-.crop-detail .crop-art { display: block; width: min(144px, 100%); margin: 4px auto 0; }
-.crop-detail p { margin: 4px 0 14px; }
-.crop-detail .farm-primary:disabled { opacity: .5; }
 .animal-production { display: flex; align-items: center; gap: 8px; padding: 12px 8px; background: #f1ead5; border: 1px solid #e6dbb9; border-radius: 14px; margin: 0 0 16px; text-align: left; }
 .animal-production > span { font-size: 25px; }
 .animal-production b { display: block; font-size: 11px; }
@@ -199,6 +195,25 @@ body[data-screen="farm"] [data-screen="farm"].screen.active { position: relative
   transform-origin: bottom left; animation: crop-water-bob 2.6s ease-in-out infinite;
 }
 .crop-water-need svg { display: block; width: 23px; height: 26px; }
+.garden-bed:has(> .bed-icon.watered) {
+  background: repeating-linear-gradient(0deg, #ab8969 0 13px, #9e7d5f 13px 16px);
+}
+.watering-scene {
+  position: absolute; inset: 0; margin: auto; width: min(120px, 100%); height: min(80px, 100%);
+  pointer-events: none; animation: watering-scene 1.2s ease both;
+}
+.watering-can { transform-origin: 91px 24px; animation: watering-tilt 1.2s ease-in-out both; }
+.watering-rain {
+  stroke-dasharray: 3 6;
+  animation: watering-flow .24s linear infinite, watering-pour 1.2s ease both;
+}
+.watering-splash { transform-origin: 57px 58px; animation: watering-ripple .38s ease-out .28s 2 both; }
+@keyframes watering-scene { 0%, 100% { opacity: 0; } 14%, 83% { opacity: 1; } }
+@keyframes watering-tilt { 0%, 100% { transform: translate(5px, -3px) rotate(24deg); } 23%, 78% { transform: none; } }
+@keyframes watering-flow { to { stroke-dashoffset: -18; } }
+@keyframes watering-pour { 0%, 17%, 90%, 100% { opacity: 0; } 30%, 77% { opacity: 1; } }
+@keyframes watering-ripple { from { opacity: 0; transform: scale(.45); } 40% { opacity: 1; } to { opacity: 0; transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .watering-scene { display: none; } }
 @keyframes crop-water-bob { 50% { transform: translateY(-4px) rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .garden-bed > .crop-water-need { animation: none; } }
 .garden-bed[aria-disabled="true"] > .bed-icon { visibility: hidden; }
@@ -278,6 +293,11 @@ body[data-screen="shop"] main { max-width: 1180px; padding-top: 96px; }
 .farm-dialog h2 { font-size: 24px; margin: 10px 0; }
 .farm-dialog p { font-size: 13px; color: #859275; line-height: 1.8; }
 .farm-dialog .farm-primary { display: block; width: 100%; }
+.supply-count { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 16px 0 2px; font-size: 32px; font-weight: 700; }
+.supply-dialog input[type="range"] { display: block; width: 100%; height: 44px; margin: 0; accent-color: #537c43; cursor: pointer; }
+.supply-limits { display: flex; justify-content: space-between; color: #56664f; }
+.supply-dialog #supply-total { color: #40583b; font-size: 16px; }
+.supply-dialog button:disabled { opacity: .55; }
 .spell-art { width: 100px; height: 100px; font-size: 65px; margin: 10px auto; }
 .spell-art svg { width: 100%; }
 .farm-dialog .spell-slots { justify-content: center; gap: 8px; margin: 22px 0 8px; }

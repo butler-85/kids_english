@@ -58,7 +58,6 @@ const { createServer } = require('./preview.cjs');
     await page.locator('[data-word-action="try"]').click();
     await page.waitForFunction(() => __clips.length === 5);
     for (const letter of 'CAT') await page.locator('[data-word-letter="' + letter + '"]').click();
-    await page.locator('[data-word-action="check"]').click();
     await page.waitForFunction(() => __abc.WordPractice.state().index === 1);
     assert.equal(await page.evaluate(() => __clips.length), 6, 'question, replay, hints and correct-answer feedback use the same recording');
     const spoken = await page.evaluate(() => __spoken);

@@ -28,7 +28,7 @@ const FarmMap = (() => {
   }
   function layout(animals, drops = []) {
     const counts = { land: 0, bee: 0, fish: 0 };
-    animals.forEach(a => counts[a.type === 'bee' ? 'bee' : a.type === 'fish' ? 'fish' : 'land']++);
+    animals.forEach(a => counts[FarmMotion.habitatFor(a.type)]++);
     const scatter = Object.fromEntries(Object.keys(DROP_AREAS).map(item => [item, dropSpots(item, Math.max(0, ...drops.filter(d => d.item === item).map(d => d.slot + 1)))]));
     const unit = Math.max(1, Math.sqrt(counts.land / 30), Math.sqrt(counts.bee / 12), Math.sqrt(counts.fish / 6), ...Object.values(scatter).map(s => s.unit));
     const box = (x, y, width, height) => ({ x: x * unit, y: y * unit, width: width * unit, height: height * unit });
@@ -37,7 +37,7 @@ const FarmMap = (() => {
     return { width: 1760 * unit, height: 1240 * unit, unit,
       habitats: { land: { ...land, obstacles: [barn] }, bee: flowers, fish: { ...pond, pond: true } },
       homes: { chick: box(390, 240, 330, 220), hen: box(390, 240, 330, 220), cat: box(120, 755, 320, 220), dog: box(405, 815, 320, 220),
-        cow: box(310, 725, 415, 240), sheep: box(140, 920, 470, 220) },
+        cow: box(310, 725, 415, 240), sheep: box(140, 920, 470, 220), shell: box(1110, 1040, 410, 90) },
       zones: { yard: box(90, 160, 700, 430), field: box(1000, 360, 500, 350), pets: box(85, 685, 740, 460), pond },
       dropSpots: Object.fromEntries(Object.entries(scatter).map(([item, s]) => [item, s.points.map(p => ({ x: p.x * unit, y: p.y * unit }))])),
       plots: Array.from({ length: 12 }, (_, i) => ({ x: (1025 + (i % 3) * 145) * unit, y: (350 + Math.floor(i / 3) * 90) * unit, width: 124, height: 82 })) };
@@ -103,6 +103,7 @@ const FarmMap = (() => {
   function focusProduct(item, id) {
     const drop = [...(world?.querySelectorAll('[data-pickup]') || [])].find(el => el.dataset.pickup === item && (id == null || el.dataset.dropId === String(id)));
     if (drop) center(parseFloat(drop.style.left), parseFloat(drop.style.top), .95);
+    return drop;
   }
   function setDragging(on) { if (dragging===on) return; dragging=on; viewport?.classList.toggle('is-dragging',on); document.dispatchEvent(new CustomEvent('farm-camera-drag',{detail:on})); }
   function detach() {
@@ -121,7 +122,7 @@ const FarmMap = (() => {
       const control=e.target.closest('.map-controls button, .farm-minimap, .map-guide');
       if (control && e.pointerType !== 'touch') return;
       pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-      if (pointers.size===1) gesture={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y,control:!!control,target:control || e.target.closest('[data-animal], [data-plot], [data-pickup]')};
+      if (pointers.size===1) gesture={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y,control:!!control,target:control || e.target.closest('.farm-animal button, [data-plot], [data-pickup]')};
       else {
         const [a,b]=[...pointers.values()], r=viewport.getBoundingClientRect(), x=(a.x+b.x)/2-r.x,y=(a.y+b.y)/2-r.y;
         gesture={pinch:true,distance:Math.hypot(a.x-b.x,a.y-b.y),scale:camera.scale,wx:(x-camera.x)/camera.scale,wy:(y-camera.y)/camera.scale}; setDragging(true);

@@ -89,48 +89,27 @@ const FarmBusiness = (() => {
       let ok; Store.farm(g => ok = E.plant(g, index, btn.dataset.plant));
       if (ok) { close(); Pets.renderFarmScene(); Sound.sfx('tap'); Sound.speak('Plant the ' + E.ITEMS[btn.dataset.plant].word + '!', { now: false }); }
     });
-    root.querySelector('#seed-shop').onclick = () => Pets.openShop('seed');
+    root.querySelector('#seed-shop').onclick = () => Pets.openShop('seed', index);
   }
-  function growingDialog(index, announce = true) {
-    const f = Store.farm(), p = f.plots[index]; if (!p) return;
-    const state = E.cropState(p);
-    if (!state) return;
-    const item = E.ITEMS[p.crop], cost = E.cropWaterCost(f);
-    const guide = state.mature ? '已经成熟了，点篮子收获吧。'
-      : state.legacy ? (state.watered ? '浇好水啦，等它慢慢长大。' : '点水滴，给作物浇水。')
-      : state.watered ? '今天浇好啦，明天长大一点。' : '今天浇水，明天就能长大一点。';
-    const button = state.mature
-      ? '<button class="farm-primary picture-action" id="harvest-crop"><span>🧺</span><small>收获</small></button>'
-      : state.watered
-        ? '<button class="farm-primary picture-action" id="water-crop" disabled><span>💧 ✓</span><small>浇好啦</small></button>'
-        : f.water < cost
-          ? '<button class="farm-primary picture-action" id="shop-water"><span>💧 ＋</span><small>去买水</small></button>'
-          : `<button class="farm-primary picture-action" id="water-crop" aria-label="${cost ? '浇水，消耗一份水' : '用灌溉站免费浇水'}"><span>💧 → 🌱</span><small>浇水</small></button>`;
-    const stageLabel = E.CROP_STAGES[state.stage - 1];
-    const root = modal(item.icon + ' ' + item.name, `${stageLabel} · ${state.stage}/${E.CROP_STAGES.length}`, `<div class="crop-detail">${FarmArt.crop(p.crop, state.stage)}<p>${guide}</p>${button}</div>`, guide, announce);
-    root.dataset.cropPlot = index;
-    root.querySelector('#harvest-crop')?.addEventListener('click', () => { close(); Pets.tapPlot(index); });
-    root.querySelector('#shop-water')?.addEventListener('click', () => Pets.openShop('supply'));
-    root.querySelector('#water-crop')?.addEventListener('click', () => {
-      let ok; Store.farm(g => ok = E.waterPlot(g, index));
-      if (ok) { close(); Pets.renderFarmScene(); Sound.sfx('drink'); Sound.speak('Water the plant!', { now: false }); }
-    });
-  }
-  function refreshCropDialog(f, now) {
-    const dialog = document.querySelector('.farm-dialog[data-crop-plot]');
-    if (!dialog) return;
-    const index = +dialog.dataset.cropPlot, state = E.cropState(f.plots[index], now);
-    if (!state) close();
-    else if (+dialog.querySelector('.crop-art').dataset.stage !== state.stage) growingDialog(index, false);
+  function waterShopDialog() {
+    const root = modal('水用完啦', '', '<button class="farm-primary picture-action" id="shop-water"><span>💧 ＋</span><small>去买水</small></button>', '去商店补点水，再来给植物浇水吧。');
+    root.querySelector('#shop-water').onclick = () => Pets.openShop('supply');
   }
   function productionMarkup(f, uid) {
-    const p = E.production(f, uid); if (!p) return '';
+    const p = E.production(f, uid);
+    if (f.animals.find(a => a.uid === uid)?.type === 'shell') {
+      const pearl = p?.count && E.groundDrops(f).find(drop => drop.uid === uid);
+      const hint = !p ? '每天喂藻、添清水，照顾三天后长大' : pearl ? '池塘里有 ' + p.count + ' 颗' : '当天喂藻、添清水后产一颗';
+      const locate = pearl ? `<button data-find-pearl="${pearl.id}">找珍珠</button>` : '';
+      return `<div class="animal-production shell-production"><span aria-hidden="true">${E.ITEMS.pearl.icon}</span><div><b>${p ? '珍珠' : '长大能产珍珠'}</b><small>${hint}</small></div>${locate}</div>`;
+    }
+    if (!p) return '';
     const item = E.ITEMS[p.item];
     if (p.action) {
-      const progress = p.count ? '准备好啦' : `${p.careDays}/${p.days} 天`;
-      return `<div class="animal-production livestock-production"><span aria-hidden="true">${item.icon}</span><div><b>${p.count ? progress : item.name + ' · ' + progress}</b><small>${p.count ? '可收获 1 份' : '每天喂食、喂水'}</small></div><button class="picture-action" data-collect="${uid}" aria-label="${p.label}" ${p.count ? '' : 'disabled'}>${p.label}</button></div>`;
+      const progress = p.count ? '准备好啦' : '每天 1 份';
+      return `<div class="animal-production livestock-production"><span aria-hidden="true">${item.icon}</span><div><b>${p.count ? progress : item.name + ' · ' + progress}</b><small>${p.count ? '可收获 ' + p.count + ' 份' : '当天喂食、喂水后产出'}</small></div><button class="picture-action" data-collect="${uid}" aria-label="${p.label}" ${p.count ? '' : 'disabled'}>${p.label}</button></div>`;
     }
-    return `<div class="animal-production"><span aria-hidden="true">${item.icon}</span><div><b>${item.name}</b><small>${p.count ? '地上有 ' + p.count + ' 份' : '每天产出 1 份'}</small></div></div>`;
+    return `<div class="animal-production"><span aria-hidden="true">${item.icon}</span><div><b>${item.name}</b><small>${p.count ? '地上有 ' + p.count + ' 份' : '当天喂食、喂水后产出 1 份'}</small></div></div>`;
   }
   function livestockCollection(type, product) {
     const item = E.ITEMS[product.item];
@@ -146,7 +125,10 @@ const FarmBusiness = (() => {
     Sound.sfx(product.action);
   }
   function bindProduction(root) {
+    const pearl = root.querySelector('[data-find-pearl]');
+    if (pearl) pearl.onclick = () => Pets.focusProduct('pearl', pearl.dataset.findPearl);
     root.querySelectorAll('[data-collect]').forEach(btn => btn.onclick = () => {
+      if (!btn.isConnected) return;
       const uid = btn.dataset.collect;
       const type = Store.farm().animals.find(a => a.uid === uid)?.type;
       if (!type) return;
@@ -156,5 +138,5 @@ const FarmBusiness = (() => {
       livestockCollection(type, p);
     });
   }
-  return { mount, open, plantDialog, growingDialog, refreshCropDialog, productionMarkup, bindProduction };
+  return { mount, open, plantDialog, waterShopDialog, productionMarkup, bindProduction };
 })();

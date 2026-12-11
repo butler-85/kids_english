@@ -6,6 +6,7 @@ const FarmMotion = (() => {
     dog: { speed: 34, range: 190, idle: ['headtilt', 'playpaw', 'sniff'], touch: ['puppyhop', 'bow'], bond: 'puppydance' },
     bee: { speed: 31, range: 150, idle: ['wobble', 'hover'], touch: ['twirl', 'wobble'], bond: 'heartloop' },
     fish: { speed: 30, range: 140, idle: ['dartpeek', 'bubble'], touch: ['splash', 'bubble'], bond: 'bubblekiss' },
+    shell: { speed: 0, idle: ['shellpeek', 'idle'], touch: ['shellpeek'], bond: 'shellclap' },
     cow: { speed: 24, range: 145, idle: ['look', 'sniff'], touch: ['headtilt', 'hop'], bond: 'happyhop' },
     sheep: { speed: 27, range: 160, idle: ['look', 'sniff'], touch: ['hop', 'headtilt'], bond: 'happyhop' },
   };
@@ -15,12 +16,17 @@ const FarmMotion = (() => {
     dog: { speed: 25, range: 310, idle: ['sniff', 'watch', 'wag'], touch: ['wag', 'shake'], bond: 'loyalspin' },
     bee: { speed: 23, range: 280, idle: ['forage', 'cleanantennae', 'hover'], touch: ['pollendance', 'forage'], bond: 'flowerheart' },
     fish: { speed: 19, range: 250, idle: ['glide', 'bubble'], touch: ['fantail', 'glide'], bond: 'heartfin' },
+    shell: { speed: 0, idle: ['shellopen', 'idle'], touch: ['shellopen'], bond: 'shellshine' },
     cow: { speed: 16, range: 250, idle: ['sniff', 'look'], touch: ['nuzzle', 'headtilt'], bond: 'nuzzle' },
     sheep: { speed: 20, range: 235, idle: ['sniff', 'look'], touch: ['ruffle', 'headtilt'], bond: 'happyhop' },
   };
   const ICONS = { nap: '💤', groom: '✨', stretch: '☀', sniff: '🐾', peck: '♪', forage: '🌼',
     flutter: '♪', hop: '💛', nuzzle: '💛', bow: '💛', wag: '💛', twirl: '🌼', splash: '💦', bubble: '○', eat: '🥣', drink: '💧',
     playpaw: '🐾', pounce: '🐾', puppyhop: '💛', headtilt: '❔', ruffle: '✨', scratch: '♪', watch: '☀', pollendance: '🌼', cleanantennae: '✨', fantail: '💦' };
+  // The map's existing fish habitat is shared by both pond species.
+  const habitatFor = type => type === 'bee' ? 'bee' : ['fish', 'shell'].includes(type) ? 'fish' : 'land';
+  const FOOD_ICONS = { bee: '🌸', fish: '🟤', shell: '🌿', chick: '🌾', hen: '🌾', cow: '🌿', sheep: '🌿' };
+  const foodIconFor = type => FOOD_ICONS[type] || '🥣';
   function create(animals, bounds, { random = Math.random, memory = new Map() } = {}) {
     let time = 0;
     const { width, height, animalWidth: w, animalHeight: h, pond = false } = bounds;
@@ -54,7 +60,7 @@ const FarmMotion = (() => {
       const type = species === 'chick' && adult ? 'hen' : species;
       const habit = (adult ? ADULT_HABITS : HABITS)[species] || HABITS.chick;
       const saved = memory.get(animal.uid);
-      const habitat = bounds.habitats?.[type === 'bee' ? 'bee' : type === 'fish' ? 'fish' : 'land'] || fallback;
+      const habitat = bounds.habitats?.[habitatFor(type)] || fallback;
       const a = { uid: animal.uid, type, adult, affection: Math.min(5,Math.max(0,animal.affection || 0)), habitat, x: -10000, y: -10000, w, h, face: saved?.face || 1,
         mode: 'idle', icon: '', until: .5 + random() * 1.8, holdUntil: 0,
         speed: habit.speed * (.8 + random() * .4), habit, visits: 0, reaction: saved?.reaction || 0, forceWalk: true };
@@ -75,7 +81,7 @@ const FarmMotion = (() => {
     }
     function idle(a, delay = (a.adult ? 1.2 : .5) + random() * (a.adult ? 2.2 : 1.3)) { a.mode = 'idle'; a.icon = ''; a.until = time + delay; }
     function choose(a) {
-      if (a.forceWalk || random() < (a.adult ? .56 : .74)) {
+      if (a.speed > 0 && (a.forceWalk || random() < (a.adult ? .56 : .74))) {
         a.forceWalk = false;
         for (let i = 0; i < 32; i++) {
           const angle = random() * Math.PI * 2, distance = 30 + random() * a.habit.range;
@@ -106,8 +112,8 @@ const FarmMotion = (() => {
       const bond = kind === 'pet' && a.affection >= 5;
       a.mode = bond ? a.habit.bond : kind === 'food' ? 'eat' : kind === 'water' ? 'drink' : a.habit.touch[a.reaction % a.habit.touch.length];
       const care = kind === 'food' || kind === 'water';
-      const foodIcon = a.type === 'bee' ? '🌸' : a.type === 'fish' ? '🟤' : ['chick', 'hen'].includes(a.type) ? '🌾' : ['cow', 'sheep'].includes(a.type) ? '🌿' : '🥣';
-      a.reaction++; a.icon = bond ? '💗' : care ? (kind === 'food' ? foodIcon : a.type === 'fish' ? '🫧' : '💧') : ICONS[a.mode] || '💛';
+      const waterIcon = habitatFor(a.type) === 'fish' ? '🫧' : '💧';
+      a.reaction++; a.icon = bond ? '💗' : care ? (kind === 'food' ? foodIconFor(a.type) : waterIcon) : ICONS[a.mode] || '💛';
       a.until = time + (care ? 4.4 : bond ? 2.8 : 1.8); a.holdUntil = 0;
       a.tx = a.x; a.ty = a.y; return a;
     }
@@ -121,5 +127,5 @@ const FarmMotion = (() => {
       settle: uid => { const a = actors.find(a => a.uid === uid); if (a) a.holdUntil = time + .8; },
       get time() { return time; } };
   }
-  return { create, HABITS, ADULT_HABITS };
+  return { create, habitatFor, foodIconFor, HABITS, ADULT_HABITS };
 })();

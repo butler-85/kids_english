@@ -2,8 +2,8 @@
 const WordPractice = (() => {
   const MODES = {
     listen: { title: '听词找图', cue: '🔊 → 🖼️', icon: '👂', guide: '听一个单词，找到它的图片。', friend: 'bear' },
-    picture: { title: '看图拼词', cue: '🖼️ → 🔤', icon: '🧩', guide: '看看图片，听一听。点字母拼单词，拼好了就点绿色的小勾。小灯泡可以帮忙。', friend: 'rabbit' },
-    spell: { title: '听词拼写', cue: '🔊 → 🔤', icon: '✏️', guide: '这次没有图片。仔细听，点字母拼单词，拼好了就点绿色的小勾。', friend: 'cat' },
+    picture: { title: '看图拼词', cue: '🖼️ → 🔤', icon: '🧩', guide: '看看图片，听一听。点字母拼单词，填满就知道拼对了没有。小灯泡可以帮忙。', friend: 'rabbit' },
+    spell: { title: '听词拼写', cue: '🔊 → 🔤', icon: '✏️', guide: '这次没有图片。仔细听，点字母拼单词，填满就知道拼对了没有。', friend: 'cat' },
   };
   const WORDS = [
     ['cat','猫','🐱','animal','farm'], ['dog','狗','🐶','animal','farm'], ['hen','母鸡','🐔','animal','farm'],
@@ -106,7 +106,7 @@ const WordPractice = (() => {
     const token = round;
     if (!current(token)) return;
     if (token.index === ROUND_LENGTH) { finish(token); return; }
-    token.target = token.words[token.index]; token.answer = ''; token.mistakes = 0; token.mistakesSinceHint = 0; token.helped = false; token.hint = false; token.busy = false;
+    token.target = token.words[token.index]; token.mistakes = 0; token.helped = false; token.hint = false; token.busy = false;
     const w = token.target, mode = MODES[token.mode], status = rewardStatus(Store.farm());
     root().innerHTML = `<header class="word-heading"><button class="icon-button" data-word-action="menu" aria-label="返回单词玩法，放弃本轮未完成的宝箱进度">←</button><h1>${mode.title}</h1><span class="word-round-bonus" aria-label="完成本轮${status.next ? '额外获得 ' + status.next + ' 金币' : '继续练习，今天的额外金币已领完'}">${status.next ? '🎁 ' + coin(status.next) : '⭐'}</span></header><div class="word-progress" aria-label="已完成 ${token.index} / ${ROUND_LENGTH} 题">${Array.from({ length: ROUND_LENGTH }, (_, i) => `<span class="${i < token.index ? 'done' : i === token.index ? 'current' : ''}" aria-hidden="true">${i < token.index ? '★' : i + 1}</span>`).join('')}<span aria-hidden="true">🎁</span></div><section class="word-board" data-word-kind="${token.mode}"><div id="word-task"></div><div id="word-feedback" class="word-feedback" role="status" aria-label="${mode.guide}">${mode.cue}</div></section>`;
     root().querySelector('[data-word-action="menu"]').onclick = () => { Sound.stop(); renderMenu(); };
@@ -124,20 +124,23 @@ const WordPractice = (() => {
     } else {
       const needed = [...new Set(w.word.toUpperCase())];
       const letters = token.mode === 'spell' ? [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] : shuffle([...needed, ...shuffle([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(ch => !needed.includes(ch))).slice(0, 3)]);
-      task.innerHTML = `<div class="word-prompt">${token.mode === 'picture' ? picture(w) : '<div class="word-mystery" aria-hidden="true">👂<span>♪ ♪ ♪</span></div>'}<button class="icon-button" data-word-action="listen" aria-label="再听一次单词">🔊</button></div><div class="word-answer" aria-label="单词拼写区域">${[...w.word].map((_, i) => `<span class="word-slot" aria-label="第 ${i + 1} 个字母，空白"></span>`).join('')}</div><div class="word-study" hidden><div class="word-study-picture">${picture(w)}</div><strong lang="en"></strong><button data-word-action="try" aria-label="收起单词，从头再拼">↻ 试一试</button></div><div class="word-letter-keys ${token.mode === 'spell' ? 'full-alphabet' : ''}">${letters.map(ch => `<button data-word-letter="${ch}" aria-label="字母 ${ch}">${ch}</button>`).join('')}</div><div class="word-spell-tools"><button data-word-action="help" aria-label="看整词提示，提示期间不能拼写">💡<small>帮帮我</small></button><button data-word-action="erase" aria-label="删除最后一个字母">⌫<small>改一改</small></button><button class="word-check" data-word-action="check" aria-label="检查单词拼写" disabled>✓<small>拼好啦</small></button></div>`;
+      task.innerHTML = `<div class="word-prompt">${token.mode === 'picture' ? picture(w) : '<div class="word-mystery" aria-hidden="true">👂<span>♪ ♪ ♪</span></div>'}<button class="icon-button" data-word-action="listen" aria-label="再听一次单词">🔊</button></div><div class="word-answer" aria-label="单词拼写区域">${[...w.word].map((_, i) => `<span class="word-slot" aria-label="第 ${i + 1} 个字母，空白"></span>`).join('')}</div><div class="word-study" hidden><div class="word-study-picture">${picture(w)}</div><small>正确拼写</small><strong lang="en"></strong><button data-word-action="try" aria-label="收起单词，从头再拼">↻ 试一试</button></div><div class="word-letter-keys ${token.mode === 'spell' ? 'full-alphabet' : ''}">${letters.map(ch => `<button data-word-letter="${ch}" aria-label="字母 ${ch}">${ch}</button>`).join('')}</div><div class="word-spell-tools"><button data-word-action="help" aria-label="看整词提示，提示期间不能拼写">💡<small>帮帮我</small></button><button data-word-action="erase" aria-label="删除最后一个字母">⌫<small>改一改</small></button></div>`;
+      const erase = task.querySelector('[data-word-action="erase"]');
+      const spelling = token.spelling = GameUI.spellingInput(w.word, task.querySelector('.word-answer'), erase);
       task.querySelectorAll('[data-word-letter]').forEach(button => button.onclick = () => {
-        if (!current(token) || token.busy || token.hint || token.answer.length >= w.word.length) return;
-        token.answer += button.dataset.wordLetter; updateAnswer(token);
+        if (!current(token) || token.busy || token.hint) return;
+        const result = spelling.add(button.dataset.wordLetter);
+        if (result === 'incorrect') { wrong(token); return; }
         Sound.speak(button.dataset.wordLetter, { now: false });
+        if (result === 'correct') correct(token);
+        else feedback(mode.cue, '继续拼写，填满后自动检查');
       });
-      task.querySelector('[data-word-action="erase"]').onclick = () => { if (!token.busy && !token.hint) { token.answer = token.answer.slice(0, -1); updateAnswer(token); } };
-      task.querySelector('[data-word-action="check"]').onclick = () => {
-        if (!current(token) || token.busy || token.hint || token.answer.length !== w.word.length) return;
-        if (token.answer.toLowerCase() === w.word) correct(token); else wrong(token);
+      erase.onclick = () => {
+        if (!current(token) || token.busy || token.hint) return;
+        spelling.erase(); feedback(mode.cue, '已删除最后一个字母，继续拼写');
       };
       task.querySelector('[data-word-action="help"]').onclick = () => showHint(token);
       task.querySelector('[data-word-action="try"]').onclick = () => hideHint(token);
-      updateAnswer(token);
     }
     task.querySelector('[data-word-action="listen"]').onclick = () => speakWord(token, true);
     if (token.index === 0) {
@@ -150,48 +153,44 @@ const WordPractice = (() => {
     const el = document.getElementById('word-feedback');
     if (el) { el.textContent = pictureText; el.setAttribute('aria-label', label); }
   }
-  function updateAnswer(token) {
-    root().querySelectorAll('.word-slot').forEach((slot, i) => {
-      slot.textContent = token.answer[i] || '';
-      slot.classList.toggle('filled', i < token.answer.length); slot.classList.toggle('current', i === token.answer.length);
-      slot.setAttribute('aria-label', `第 ${i + 1} 个字母，${token.answer[i] || '空白'}`);
-    });
-    root().querySelector('[data-word-action="check"]').disabled = token.answer.length !== token.target.word.length || token.hint || token.busy;
-    root().querySelector('[data-word-action="erase"]').disabled = !token.answer.length || token.hint || token.busy;
-    root().querySelector('.word-answer').classList.remove('incorrect');
-  }
-  function showHint(token) {
+  function showHint(token, incorrect = false) {
     if (!current(token) || token.busy || token.hint) return;
     token.helped = token.hint = true;
     root().querySelectorAll('[data-word-letter], .word-spell-tools button, [data-word-action="listen"]').forEach(button => button.disabled = true);
-    root().querySelector('.word-answer').hidden = true;
+    root().querySelector('.word-answer').hidden = !incorrect;
     const card = root().querySelector('.word-study');
     card.querySelector('strong').textContent = token.target.word.toUpperCase(); card.hidden = false;
-    card.querySelector('button').focus({ preventScroll: true });
-    feedback('👀 → 🧠 → ↻', '记住整个单词，点试一试后收起提示，再自己拼');
-    Sound.speak(token.target.word, { once: true });
+    const retry = card.querySelector('button');
+    retry.hidden = incorrect;
+    if (incorrect) {
+      card.tabIndex = -1; card.focus();
+      feedback('拼错啦，看看正确拼写', '拼错了，正确拼写是 ' + token.target.word.toUpperCase());
+      token.spelling.readHint(() => current(token) && card.isConnected && !card.hidden, () => hideHint(token, false));
+    } else {
+      retry.focus({ preventScroll: true });
+      feedback('👀 → 🧠 → ↻', '记住整个单词，点试一试后收起提示，再自己拼');
+      Sound.speak(token.target.word, { once: true });
+    }
   }
-  function hideHint(token) {
+  function hideHint(token, replay = true) {
     if (!current(token) || !token.hint) return;
-    token.hint = false; token.answer = ''; token.mistakesSinceHint = 0;
+    token.hint = false;
     const card = root().querySelector('.word-study'); card.hidden = true; card.querySelector('strong').textContent = '';
     root().querySelector('.word-answer').hidden = false;
     root().querySelectorAll('[data-word-letter], .word-spell-tools button, [data-word-action="listen"]').forEach(button => button.disabled = false);
-    updateAnswer(token); root().querySelector('[data-word-action="listen"]').focus({ preventScroll: true });
-    feedback('🧠 → 🔤 → ✓', '提示已收起，从头自己拼'); speakWord(token);
+    token.spelling.reset(); root().querySelector('[data-word-action="listen"]').focus({ preventScroll: true });
+    feedback('↻ 从头再拼', '提示已收起，从头自己拼');
+    if (replay) speakWord(token);
   }
   function wrong(token, button) {
-    token.mistakes++; token.mistakesSinceHint = (token.mistakesSinceHint || 0) + 1;
-    feedback('💛 🔊 ↻', '再听一听，改一改，答错不扣金币'); Sound.sfx('wrong');
+    token.mistakes++;
+    Sound.sfx('wrong');
     if (button) {
+      feedback('💛 🔊 ↻', '再听一听，改一改，答错不扣金币');
       button.classList.add('word-retry'); App.after(() => button.classList.remove('word-retry'), 500);
       if (token.mistakes >= 2) { token.helped = true; root().querySelector(`[data-word-choice="${token.target.word}"]`).classList.add('word-gentle-hint'); }
       Sound.speak(token.target.word, { now: false, dedupe: true });
-    } else {
-      root().querySelector('.word-answer').classList.add('incorrect');
-      if (token.mistakesSinceHint >= 3) showHint(token);
-      else Sound.guide('再听一听，改一改。', { now: false, dedupe: true });
-    }
+    } else showHint(token, true);
   }
   function correct(token) {
     if (!current(token) || token.busy) return;
@@ -222,5 +221,5 @@ const WordPractice = (() => {
     Sound.guide(reward.coins ? `真棒！完成了单词练习，宝箱里的 ${reward.coins} 个金币已经放进钱包啦！` : '真棒！又完成了一轮单词练习。今天的金币宝箱已经领完了。');
   }
   return { enter, leave, renderHome, start, WORDS, MODES, REWARDS, ROUND_LENGTH, rewardStatus, claimRound, recordWord, chooseWords,
-    state: () => round ? { id: round.id, mode: round.mode, target: round.target?.word, index: round.index, solved: round.solved, busy: round.busy, hint: round.hint, done: !!round.done, answer: round.answer } : null };
+    state: () => round ? { id: round.id, mode: round.mode, target: round.target?.word, index: round.index, solved: round.solved, busy: round.busy, hint: round.hint, done: !!round.done, answer: round.spelling?.answer || '' } : null };
 })();

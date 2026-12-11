@@ -6,8 +6,13 @@
 .connected-landscape { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .farm-herd.life-area.map-actors { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; pointer-events: none; z-index: 1; }
 .map-actors .farm-animal { width: 88px; height: 106px; padding: 0 3px 24px; pointer-events: auto; touch-action: none; }
-.map-actors .animal-label { opacity: 0; }
-.map-actors .farm-animal:hover .animal-label, .map-actors .farm-animal.selected .animal-label, .map-actors .farm-animal:focus-visible .animal-label { opacity: 1; }
+.map-actors .animal-body { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 3px 24px; border: 0; border-radius: inherit; background: transparent; }
+.map-actors .animal-need[data-map-need] { display: grid; place-items: center; top: -6px; right: -2px; width: 36px; height: 36px; padding: 0; border: 2px solid #aec9d7; background: #effaff; font-size: 20px; pointer-events: auto; }
+.map-actors .animal-need[data-map-need="food"] { right: auto; left: -2px; border-color: #d5bf8e; background: #fff8e8; }
+.map-actors .animal-need.livestock-ready { top: auto; bottom: 22px; }
+.map-actors .animal-emote { top: -25px; left: 30px; }
+.map-actors .animal-label { opacity: .86; pointer-events: auto; border: 0; color: inherit; }
+.map-actors .farm-animal:hover .animal-label, .map-actors .farm-animal.selected .animal-label, .map-actors .farm-animal:focus-within .animal-label { opacity: 1; }
 .map-actors [data-species="fish"]::before { background: #528f8e25; }
 .map-actors [data-species="fish"] .animal-ripple { display: block; position: absolute; inset: 30% 0 20%; border: 2px solid #f6fff6a0; border-radius: 50%; opacity: 0; }
 .map-crops { position: absolute; inset: 0; pointer-events: none; }

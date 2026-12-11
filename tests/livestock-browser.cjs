@@ -43,8 +43,8 @@ const { createServer } = require('./preview.cjs');
       const animal = page.locator('[data-species="' + type + '"]');
       const uid = await animal.getAttribute('data-animal');
       await page.evaluate(uid => __abc.FarmMap.focusAnimal(uid), uid);
-      await animal.click();
-      assert.equal(await animal.getAttribute('aria-pressed'), 'true');
+      await animal.locator('[data-map-greet]').click();
+      assert.equal(await animal.locator('[data-map-greet]').getAttribute('aria-pressed'), 'true');
       return animal;
     }
     for (const type of ['cow', 'sheep']) {
@@ -60,7 +60,7 @@ const { createServer } = require('./preview.cjs');
     }
     assert.equal(await page.evaluate(() => __abc.Store.farm().coins), 24);
 
-    for (let date = 1; date <= 8; date++) {
+    for (let date = 1; date <= 5; date++) {
       await page.clock.setFixedTime(day(date));
       await page.evaluate(() => __abc.Pets.renderFarmScene());
       for (const type of ['cow', 'sheep']) {
@@ -71,11 +71,11 @@ const { createServer } = require('./preview.cjs');
         assert.equal(await animal.locator('.farm-creature').getAttribute('data-age'), date < 5 ? 'young' : 'adult');
         if (date >= 5) {
           const action = page.locator('#production-slot [data-collect]');
-          assert.equal(await action.isEnabled(), date === 8);
-          if (date !== 8) assert.match(await page.locator('#production-slot').innerText(), new RegExp((date - 5) + '/3'));
+          assert.equal(await action.isEnabled(), true);
+          assert.match(await page.locator('#production-slot').innerText(), /可收获 1 份/);
         }
       }
-      if (date === 7) {
+      if (date === 5) {
         await page.reload();
         await page.waitForFunction(() => window.__abc?.Profiles.mode === 'local');
         await page.locator('[data-target="farm"]').click();
@@ -107,7 +107,7 @@ const { createServer } = require('./preview.cjs');
       await page.locator('#livestock-done').click();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       assert.equal(await page.locator('#production-slot [data-collect]').isDisabled(), true);
-      assert.match(await page.locator('#production-slot').innerText(), /0\/3/);
+      assert.match(await page.locator('#production-slot').innerText(), /当天喂食、喂水/);
       assert.equal(await collect.count(), 0, 'ready quick action disappears after taking one item');
       await page.locator('#farm-map-world [data-pickup="' + item + '"]').click();
       assert.equal(await page.evaluate(item => __abc.FarmEconomy.stock(__abc.Store.farm(), item), item), 1);
@@ -142,7 +142,7 @@ const { createServer } = require('./preview.cjs');
     assert.equal(await balance(), beforeSales + 8 + 45 + 8);
     assert.equal(await page.evaluate(() => __abc.Store.farm().business.products.wool), 0);
     assert.deepEqual(errors, []);
-    console.log('PASS: five-day growth, three-day production, milking and shearing at 320px, direct sale and cancellation, and product sales in warehouse and shop.');
+    console.log('PASS: five-day growth, daily production, milking and shearing at 320px, direct sale and cancellation, and product sales in warehouse and shop.');
   } finally {
     await browser.close();
     server.close();

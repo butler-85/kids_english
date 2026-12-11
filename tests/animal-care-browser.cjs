@@ -44,11 +44,10 @@ const { createServer } = require('./preview.cjs');
       };
       return __abc.Store.farm().animals.map(a=>({...a,adult:__abc.FarmEconomy.adult(__abc.Store.farm(),a)}));
     });
-    for (const a of animals) for (const kind of ['food','water']) {
+    for (const a of animals) for (const kind of a.type === 'fish' ? ['food'] : ['food','water']) {
       await page.evaluate(uid=>__abc.FarmMap.focusAnimal(uid),a.uid);
-      await page.locator(`[data-animal="${a.uid}"]`).click();
       const before = await page.evaluate(()=>JSON.parse(JSON.stringify(__abc.Store.farm())));
-      await page.locator(`[data-scene-care="${kind}"]`).click();
+      await page.locator(`[data-animal="${a.uid}"] [data-map-need="${kind}"]`).click();
       const clip = `${a.type}-${a.adult ? 'adult' : 'young'}-${kind}.mp3`;
       await page.waitForFunction(clip => __played.at(-1)?.endsWith('/' + clip), clip);
       const mode = kind==='food'?'eat':'drink';
@@ -84,7 +83,10 @@ const { createServer } = require('./preview.cjs');
       await page.locator(`[data-replay-care="${kind}"]`).click();
       assert.equal(await page.evaluate(()=>JSON.stringify(__abc.Store.farm())),saved,'replay never consumes resources or increases growth/affection');
     }
-    assert.equal(performances.size,20);
+    assert.equal(performances.size,18);
+    const bee = page.locator('[data-species="bee"]').last();
+    await page.evaluate(uid=>__abc.FarmMap.focusAnimal(uid), await bee.getAttribute('data-animal'));
+    await bee.locator('[data-map-greet]').click();
     // Real time advances a care pose while the animal stays in its map position.
     await page.locator('[data-replay-care="water"]').click();
     const p=page.locator('.care-portrait .creature-pose');
@@ -215,7 +217,7 @@ const { createServer } = require('./preview.cjs');
       };
     });
     await local.locator('[data-target="farm"]').click();
-    await local.locator('[data-species="chick"]').click();
+    await local.locator('[data-species="chick"] [data-map-greet]').click();
     await local.waitForFunction(() => window.filePlayed?.endsWith('/chick.mp3'));
     await local.close();
 
@@ -243,7 +245,7 @@ const { createServer } = require('./preview.cjs');
         return result;
       };
     });
-    const chick = fallback.locator('[data-species="chick"]').first();
+    const chick = fallback.locator('[data-species="chick"] [data-map-greet]').first();
     await chick.click();
     await fallback.waitForFunction(() => window.backupCalls.length > 0);
     const [greeting] = await fallback.evaluate(() => window.backupCalls);
@@ -288,10 +290,10 @@ const { createServer } = require('./preview.cjs');
         return play.call(this).then(() => { window.offlinePlayed = this.src; });
       };
     });
-    await offlinePage.locator('[data-species="chick"]').click();
-    await offlinePage.waitForFunction(() => window.offlinePlayed?.endsWith('/chick.mp3'));
+    await offlinePage.locator('[data-species="chick"] [data-map-body]').click();
+    await offlinePage.waitForFunction(() => window.offlinePlayed?.endsWith('/chick-young-food.mp3'));
     await offline.close();
     assert.deepEqual(errors,[]);
-    console.log('PASS: 28 care interactions, 41 decoded recordings, synchronized cow/sheep poses, local and offline playback, recovery, free replays, mute, overlays and mobile layouts.');
+    console.log('PASS: 26 care interactions, 41 decoded recordings, synchronized cow/sheep poses, local and offline playback, recovery, free replays, mute, overlays and mobile layouts.');
   } finally { await browser.close(); server.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

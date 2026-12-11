@@ -105,8 +105,7 @@
 .spell-word-card { box-sizing: border-box; display: grid; justify-items: center; gap: 2px; max-width: 100%; width: fit-content; margin: 10px auto; padding: 6px 18px 10px; border: 2px solid #e3bb5e; border-radius: 16px; background: #fff5d6; color: #68441c; }
 .spell-word-card strong { font-size: clamp(26px, 7vw, 42px); line-height: 1.2; letter-spacing: .12em; }
 .spell-word-card small { font-size: 14px; }
-.spell-retry { animation: spell-retry .4s ease; }
-@keyframes spell-retry { 30% { transform: translateX(-4px); } 65% { transform: translateX(4px); } }
+.spell-slots.incorrect .sp-slot { background: #f6eadb; border-color: #d4b79b; }
 #spell-feedback { font-size: 28px; margin-bottom: 0; min-height: 42px; }
 @media (max-width: 760px) {
   .play-heading h1, .farm-heading h1, .shop-heading h1 { font-size: 25px; }
@@ -140,8 +139,7 @@
   .spelling-dialog .sp-tile { width: 54px; height: 59px; }
   .spelling-dialog .spell-art { width: 84px; height: 84px; }
   .spell-art > span { font-size: 67px; }
-  .spell-tools { margin: 12px 0; }
-  .spell-tools button { padding: 7px 14px; min-width: 90px; }
+  .spell-tools { margin: 12px 0; gap: 8px; }
+  .spell-tools button { padding: 7px 10px; min-width: 68px; }
   .picture-cue { font-size: 26px; }
 }
-@media (prefers-reduced-motion: reduce) { .spell-retry { animation: none; } }

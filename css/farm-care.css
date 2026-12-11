@@ -1,5 +1,16 @@
 /* Care props stay in place while heads, paws, wings and mouths reach them. */
 .creature-care, .care-tongue, .care-proboscis, .care-fish-mouth { display: none; pointer-events: none; }
+.shell-valve { transform-origin: 55px 75px; transform: scaleY(.76); }
+.shell-glints { opacity: 0; }
+.shell-production small { font-size: 13px; color: #65573e; }
+:is([data-behavior="shellpeek"], [data-behavior="shellclap"], [data-behavior="shellopen"], [data-behavior="shellshine"], [data-behavior="eat"], [data-behavior="drink"]) .shell-valve {
+  transform: scaleY(1); animation: shell-gape 1.6s ease-in-out infinite alternate;
+}
+[data-behavior="shellclap"] .shell-valve { animation-duration: .42s; }
+[data-behavior="shellshine"] .shell-glints { opacity: 1; }
+[data-behavior="eat"] .shell-algae { animation: shell-filter 1.35s ease-in infinite; }
+@keyframes shell-gape { from { transform: scaleY(.6); } to { transform: scaleY(1); } }
+@keyframes shell-filter { from { transform: translate(-7px,-5px); } to { transform: translate(19px,23px); opacity: 0; } }
 .livestock-neck, .cow-tongue, .grass-bite { display: none; }
 .creature-sheep[data-fleece="short"] .sheep-fleece { display: none; }
 .livestock-tools { display: none; }

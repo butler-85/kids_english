@@ -29,13 +29,18 @@ const FarmArt = (() => {
     } else if (species === 'bee') {
       food = `<path d="M20 106V81m0 20q-18-18-17-4q6 9 17 4" fill="#86ad71" stroke="#70965c" stroke-width="3"/><g class="care-flower" fill="#efa5b8" stroke="#d67f9a" stroke-width="1.3"><ellipse cx="20" cy="73" rx="7" ry="11"/><ellipse cx="9" cy="81" rx="10" ry="7"/><ellipse cx="31" cy="81" rx="10" ry="7"/><ellipse cx="14" cy="91" rx="7" ry="10"/><ellipse cx="27" cy="91" rx="7" ry="10"/><circle cx="20" cy="82" r="7" fill="#f8d66d"/></g>`;
       water = `<path d="M3 104Q-1 75 39 79Q40 104 3 104" fill="#8cba78" stroke="#638e57" stroke-width="2"/><path d="m4 103 27-18" fill="none" stroke="#c9dda4" stroke-width="2"/><path class="care-dew" d="M21 66q-15 22 0 22q15 0 0-22" fill="#8fd8e6" stroke="#5ca8ba" stroke-width="2"/><ellipse cx="18" cy="79" rx="3" ry="5" fill="#e4fbfa"/>`;
-    } else if (species === 'fish') {
+    } else if (species === 'fish' || species === 'shell') {
       food = `<path d="M5 22q15-7 32 0m-29 3h23" fill="none" stroke="#a8dce1" stroke-width="3" stroke-linecap="round"/><g class="care-pellets" fill="#bb8150" stroke="#865936" stroke-width="1.5"><circle class="pellet-one" cx="20" cy="36" r="${adult ? 4 : 3}"/><circle class="pellet-two" cx="31" cy="26" r="3"/><circle class="pellet-three" cx="10" cy="23" r="2.5"/></g>`;
       water = `<g class="care-pour"><path d="m72 6 27 5-5 19-22-5Z" fill="#88c4d0" stroke="#5c95a6" stroke-width="2"/><path d="m74 13-12 1-7 9 15-1" fill="#88c4d0" stroke="#5c95a6" stroke-width="2"/><path d="M95 13q16-6 12 8q-2 8-13 1" fill="none" stroke="#5c95a6" stroke-width="3"/></g><g class="care-stream" fill="none" stroke="#78cadd" stroke-width="3" stroke-linecap="round"><path d="M57 26q-13 13-14 22m17-21Q49 42 49 54"/></g><g class="care-bubbles" fill="#dbf8fa" stroke="#7dbdcf" stroke-width="1.5"><circle cx="18" cy="45" r="5"/><circle cx="28" cy="31" r="3"/><circle cx="85" cy="71" r="5"/><circle cx="93" cy="52" r="3"/></g>`;
+      if (species === 'shell') food = `<g class="shell-algae" fill="#80aa63" stroke="#4d805e" stroke-width="1.4">
+        <ellipse cx="28" cy="44" rx="4" ry="2.5"/><ellipse cx="40" cy="39" rx="3.5" ry="2"/>
+        <circle cx="35" cy="52" r="2.4"/><circle cx="21" cy="35" r="2.6"/></g>`;
     } else {
       food = bowl(false); water = bowl(true) + drops;
     }
-    return `<g display="none" class="creature-care care-food" data-prop="${species === 'bee' ? 'flower' : species === 'fish' ? 'pellets' : species === 'chick' ? 'grain' : 'food-bowl'}">${food}</g><g display="none" class="creature-care care-water" data-prop="${species === 'bee' ? 'dew-leaf' : species === 'fish' ? 'fresh-water' : 'water-bowl'}">${water}</g>`;
+    const foodProp = { bee: 'flower', fish: 'pellets', shell: 'algae', chick: 'grain' }[species] || 'food-bowl';
+    const waterProp = { bee: 'dew-leaf', fish: 'fresh-water', shell: 'fresh-water' }[species] || 'water-bowl';
+    return `<g display="none" class="creature-care care-food" data-prop="${foodProp}">${food}</g><g display="none" class="creature-care care-water" data-prop="${waterProp}">${water}</g>`;
   }
   function livestock(type, adult, eyes) {
     if (type === 'cow') return `
@@ -127,6 +132,16 @@ const FarmArt = (() => {
       <ellipse cx="55" cy="62" rx="${adult?39:32}" ry="${adult?24:28}" fill="${adult?'#eab849':'#f8d988'}"/>
       <g stroke="${adult?'#6c5a40':'#938364'}" stroke-width="${adult?8:7}" fill="none"><path d="${adult?'M44 40q-7 22 0 44m18-45q-5 22 0 46m17-40q-2 18 0 33':'M48 36q-7 26 0 52m20-49q-6 23 0 46'}"/></g>
       <circle class="creature-eyes" cx="${adult?28:34}" cy="57" r="${adult?3:4.5}" fill="#3e4037"/><path d="M${adult?22:28} 68q5 5 9 0" fill="none" stroke="#3e4037" stroke-width="2"/>`;
+    else if (species === 'shell') drawing = `<g stroke-linejoin="round">
+      <g class="shell-valve" stroke="${adult ? '#846390' : '#b17876'}" stroke-width="2.4">
+        <path d="M54 79Q32 79 15 60Q4 48 15 42Q10 29 25 28Q26 16 40 21Q49 6 58 20Q72 10 78 25Q91 18 94 33Q109 35 99 50Q107 65 75 77Z" fill="${adult ? '#ceadd8' : '#f3b4a5'}"/>
+        <path d="M51 73Q34 54 23 37m31 35Q42 44 39 26m17 46 1-46m3 46q9-26 16-41m-13 42q18-19 26-32" fill="none" stroke="${adult ? '#aa86b6' : '#d89287'}" stroke-width="2.8" stroke-linecap="round"/>
+        ${adult ? '<path d="M21 52q29 23 70 0m-65 9q26 17 57 0" fill="none" stroke="#f2dcef" stroke-width="1.8"/>' : ''}
+      </g>
+      <path d="M11 70Q51 55 99 69Q94 94 55 97Q23 95 11 70Z" fill="${adult ? '#b695ba' : '#e49f96'}" stroke="${adult ? '#856989' : '#b17876'}" stroke-width="2.4"/>
+      <path d="M15 70Q54 54 95 69Q56 86 15 70Z" fill="#fff0df"/>
+      ${eyes(55,77,12)}<path d="M51 83q4 5 8 0" stroke="#845b67" fill="none" stroke-width="2.4" stroke-linecap="round"/>
+      <g class="shell-glints" fill="#fff9ce"><path d="m19 31 2-6 2 6 6 2-6 2-2 6-2-6-6-2Z"/><path d="m90 18 2-5 2 5 5 2-5 2-2 5-2-5-5-2Z"/></g></g>`;
     else if (species === 'cow' || species === 'sheep') drawing = livestock(species, adult, eyes);
     else drawing = `<g class="creature-tail" fill="${adult?'#dc8f52':'#e8b48f'}"><path d="${adult?'M77 53Q96 23 105 28Q93 52 106 60Q93 70 105 94Q94 95 77 70Z':'m74 54 22-13v35L74 69Z'}"/>${adult?'<path d="m83 59 16-18m-16 22 17 17" fill="none" stroke="#f0bd78" stroke-width="3"/>':''}</g>
       <g class="creature-fins" fill="${adult?'#e5a35e':'#efd0a8'}"><path d="${adult?'M39 38Q54 7 76 37M43 80q19 25 30-2':'m43 39 13-13 8 16m-18 35 10 14 7-13'}"/></g>
@@ -186,5 +201,19 @@ const FarmArt = (() => {
     const artwork = [seed[type], sprout, plant, plant + flower[type], plant + ripeCrops[type]][stage - 1];
     return `<svg class="crop-art" viewBox="0 0 80 64" data-crop="${type}" data-stage="${stage}" aria-hidden="true"><ellipse cx="40" cy="54" rx="29" ry="8" fill="#ad875f"/><path d="M17 54q9-4 15-1m16 1q7-3 14 1" fill="none" stroke="#e3c199" stroke-width="2" stroke-linecap="round"/><g stroke-width="1.5" stroke-linejoin="round">${artwork}</g></svg>`;
   }
-  return { animal, landscape, crop };
+  const watering = `<svg class="watering-scene" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+    <g class="watering-can" stroke="#386e78" stroke-width="2.3" stroke-linejoin="round">
+      <path d="M97 13q14-6 13 5t-12 8" fill="none" stroke-width="4"/>
+      <path d="m82 22-13-7-4 3 16 16" fill="#7bbac2"/>
+      <path d="M79 13q9-4 22-1l-2 21q-10 5-18-1Z" fill="#83ccd0"/>
+      <path d="M82 14q7 2 15-1m-13 7 1 8" fill="none" stroke="#d7f2e4" stroke-linecap="round"/>
+      <path d="m63 15 5-3 4 6-7 5Z" fill="#efc879"/>
+    </g>
+    <g class="watering-rain" fill="none" stroke="#80dafa" stroke-width="2.8" stroke-linecap="round">
+      <path d="M64 22Q54 32 49 53m17-29q-7 14-9 33m11-34q-3 15-2 28"/>
+    </g>
+    <g class="watering-splash" fill="none" stroke="#cfedfa" stroke-width="2.4" stroke-linecap="round">
+      <path d="m48 55-5-4m24 2 5-4"/><ellipse cx="57" cy="58" rx="14" ry="3.5"/>
+    </g></svg>`;
+  return { animal, landscape, crop, watering };
 })();

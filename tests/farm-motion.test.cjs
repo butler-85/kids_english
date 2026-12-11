@@ -70,7 +70,7 @@ test('crowded remembered positions reflow the entire group after resizing or add
 });
 
 test('young and adult companions have distinct daily habits and full friendship responses', () => {
-  for (const type of ['chick', 'cat', 'dog', 'bee', 'fish']) {
+  for (const type of ['chick', 'cat', 'dog', 'bee', 'fish', 'shell']) {
     const records = [{ uid: 'young', type, adult: false, affection: 5 }, { uid: 'adult', type, adult: true, affection: 5 }];
     const saved = JSON.stringify(records), memory = new Map();
     const world = Motion.create(records, { width: 800, height: 500, animalWidth: 88, animalHeight: 106 }, { random: seeded(7), memory });
@@ -108,11 +108,14 @@ test('individual products have separate hit areas in their own regions, includin
 });
 
 test('one expanded farm contains every companion, with shared land, safe buildings and water boundaries', () => {
-  for (const count of [1, 9, 25]) {
-    const animals = ['chick', 'cat', 'dog', 'bee', 'fish'].flatMap(type => Array.from({ length: count }, (_, i) => ({ uid: type+i, type })));
+  for (const count of [1, 6, 9, 25]) {
+    const animals = ['chick', 'cat', 'dog', 'bee', 'fish', 'shell'].flatMap(type => Array.from({ length: count }, (_, i) => ({ uid: type+i, type })));
     const map = context.MapLayout(animals);
     const world = Motion.create(animals, { ...map, animalWidth: 88, animalHeight: 106 }, { random: seeded(100) });
     assert.equal(world.actors.length, animals.length);
+    const shells = world.actors.filter(a => a.type === 'shell');
+    assert.ok(shells.every(a => a.habitat.pond));
+    const bottom = shells.map(a => [a.x, a.y]);
     assert.equal(world.actors[0].habitat, world.actors[count].habitat, 'land animals share terrain');
     for (let frame = 0; frame < 600; frame++) {
       world.step(.05);
@@ -128,5 +131,6 @@ test('one expanded farm contains every companion, with shared land, safe buildin
         }
       });
     }
+    assert.deepEqual(shells.map(a => [a.x, a.y]), bottom, 'shells stay on the pond bed');
   }
 });

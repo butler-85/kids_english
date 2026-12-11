@@ -18,6 +18,38 @@ const { createServer } = require('./preview.cjs');
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('http://127.0.0.1:' + server.address().port);
     await page.waitForFunction(() => window.__abc?.Profiles.mode === 'local');
+    // Tap the actual Web Audio output of the zoo, excluding speech and UI clicks.
+    await page.evaluate(() => {
+      const cue = Sound.zooCue, connect = AudioNode.prototype.connect;
+      let inCue = false, analyser, label;
+      window.zooAudible = {};
+      AudioNode.prototype.connect = function (to, ...args) {
+        if (inCue && to instanceof AudioDestinationNode) {
+          analyser = this.context.createAnalyser();
+          analyser.fftSize = 1024;
+          connect.call(this, analyser);
+        }
+        return connect.call(this, to, ...args);
+      };
+      Sound.zooCue = function (name) {
+        const stage = document.querySelector('.zoo-stage');
+        label = [stage.dataset.animal, stage.dataset.activity, stage.dataset.phase || stage.dataset.mealBeat || 'serve'].join('/');
+        inCue = true;
+        try { cue(name); } finally { inCue = false; }
+      };
+      const samples = new Float32Array(1024);
+      function measure() {
+        if (!analyser) return 0;
+        analyser.getFloatTimeDomainData(samples);
+        return Math.max(...samples) - Math.min(...samples);
+      }
+      window.zooLevel = measure;
+      function sample() {
+        if (measure() > .008) window.zooAudible[label] = true;
+        requestAnimationFrame(sample);
+      }
+      sample();
+    });
     const action = name => page.locator(`[data-zoo-action="${name}"]`);
     const tab = name => page.locator(`[data-zoo-animal="${name}"]`);
     const zoo = page.locator('section[data-screen="zoo"]');
@@ -147,6 +179,8 @@ const { createServer } = require('./preview.cjs');
       remaining -= feed;
       assert.equal(await balance(), remaining);
       assert.equal(await stage.getAttribute('data-activity'), 'feed');
+      await page.waitForFunction(id => window.zooAudible[id + '/feed/serve'], id);
+      assert.equal(await stage.locator('.zoo-food-glint').count(), 1);
       assert.equal(await action('pet').count(), 0, 'feeding suspends direct interaction');
       const tracks = await stage.evaluate((el, expected) => {
         const animations = el.getAnimations({ subtree: true });
@@ -169,6 +203,10 @@ const { createServer } = require('./preview.cjs');
       await action('feed').dispatchEvent('click');
       await action('show').dispatchEvent('click');
       assert.equal(await balance(), remaining, 'an active animation cannot charge again');
+      await page.waitForFunction(id => window.zooAudible[id + '/feed/bite'], id);
+      assert.ok(await stage.locator('.zoo-bite-fragment').first().evaluate(el => el.getAnimations().length));
+      await page.waitForFunction(id => window.zooAudible[id + '/feed/happy'], id);
+      assert.equal(await stage.locator('.zoo-meal-heart').evaluate(el => el.getAnimations()[0]?.animationName), 'zoo-meal-delight');
       await page.waitForFunction(() => document.querySelector('.zoo-stage').dataset.activity === '');
       if (id === 'lion') {
         assert.equal(await page.locator('#zoo-feedback').textContent(), '狮子抓住兔子啦！');
@@ -199,6 +237,17 @@ const { createServer } = require('./preview.cjs');
       ]) {
         if (ms) await advance(ms);
         await waitForPhase(phase);
+        await page.waitForFunction(key => window.zooAudible[key], id + '/show/' + phase);
+        if (id === 'elephant' && phase === 'middle') {
+          await page.locator('#btn-mute').click();
+          await page.waitForFunction(() => window.zooLevel() < .001);
+          await advance(2300);
+          await page.waitForTimeout(150);
+          assert.ok(await page.evaluate(() => window.zooLevel() < .001), 'the next spray stays muted');
+          await page.locator('#btn-mute').click();
+          await advance(2300);
+          await page.waitForFunction(() => window.zooLevel() > .008);
+        }
         const names = await stage.evaluate(el => el.getAnimations({ subtree: true }).map(a => a.animationName));
         assert.ok(names.includes(animation), id + ' plays ' + animation + ' during ' + phase);
         labels.push(await page.locator('#zoo-show-act').textContent());
@@ -221,6 +270,7 @@ const { createServer } = require('./preview.cjs');
             document.dispatchEvent(new Event('visibilitychange'));
           });
           await advance(15000);
+          await page.waitForFunction(() => window.zooLevel() < .001);
           assert.equal(await stage.evaluate(el => el.classList.contains('zoo-paused')), true);
           assert.equal(await stage.getAttribute('data-activity'), 'show');
           await page.evaluate(() => {

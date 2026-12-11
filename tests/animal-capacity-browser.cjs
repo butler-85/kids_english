@@ -64,8 +64,11 @@ const { createServer } = require('./preview.cjs');
     page.once('dialog', d => d.accept());
     await page.locator('[data-sell="animal"][data-uid="' + hen + '"]').click();
     assert.equal((await capacity('chick')).remaining, 1);
-    await buy('chick', 'EGG');
+    assert.equal(await page.locator('[data-item="chick"] .creature-chick[data-age="young"]').count(), 1);
+    await buy('chick', 'CHICK');
     assert.equal((await capacity('chick')).count, 6);
+    await buy('shell', 'SHELL');
+    assert.equal((await capacity('shell')).count, 1);
     // Capacity can change during narration: the final transaction must recheck before deducting.
     await page.evaluate(() => __abc.Store.farm(f => { for (let i = 0; i < 5; i++) __abc.FarmEconomy.addAnimal(f, 'cat'); }));
     await page.locator('[data-item="cat"]').click();

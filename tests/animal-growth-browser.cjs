@@ -24,7 +24,7 @@ const { createServer } = require('./preview.cjs');
       const pairs = {};
       __abc.Store.farm(f => {
         f.animals = []; f.care = {}; f.food = f.water = 100;
-        for (const type of ['chick', 'cat', 'dog', 'bee', 'fish']) {
+        for (const type of ['chick', 'cat', 'dog', 'bee', 'shell', 'fish']) {
           const young = __abc.FarmEconomy.addAnimal(f, type), adult = __abc.FarmEconomy.addAnimal(f, type);
           for (let day = 2; day >= 0; day--) {
             const now = new Date(Date.now()); now.setDate(now.getDate() - day);
@@ -36,11 +36,11 @@ const { createServer } = require('./preview.cjs');
       __abc.Pets.renderFarmScene(); __abc.Sound.stop();
       return pairs;
     });
-    const modes = { chick: ['happyhop', 'winghug'], cat: ['kittenroll', 'bellyroll'], dog: ['puppydance', 'loyalspin'], bee: ['heartloop', 'flowerheart'], fish: ['bubblekiss', 'heartfin'] };
-    const prices = { chick: 20, cat: 34, dog: 34, bee: 26, fish: 26 };
+    const modes = { chick: ['happyhop', 'winghug'], cat: ['kittenroll', 'bellyroll'], dog: ['puppydance', 'loyalspin'], bee: ['heartloop', 'flowerheart'], shell: ['shellclap', 'shellshine'], fish: ['bubblekiss', 'heartfin'] };
+    const prices = { chick: 20, cat: 34, dog: 34, bee: 26, fish: 26, shell: 26 };
     async function select(uid) {
       await page.evaluate(uid => __abc.FarmMap.focusAnimal(uid), uid);
-      await page.locator('[data-animal="' + uid + '"]').click();
+      await page.locator('[data-animal="' + uid + '"] [data-map-greet]').click();
     }
     for (const [type, uids] of Object.entries(pairs)) {
       for (let stage = 0; stage < 2; stage++) {
@@ -57,6 +57,10 @@ const { createServer } = require('./preview.cjs');
       }
       // Three calendar days of paired care change the sprite/name, preserving friendship and identity.
       const uid = uids[0]; await select(uid);
+      if (type === 'shell') {
+        assert.match(await page.locator('[data-care="food"]').innerText(), /喂藻/);
+        assert.match(await page.locator('[data-care="water"]').innerText(), /添清水/);
+      }
       assert.equal(await page.locator('.care-growth .need-pip').count(), 3);
       for (let day = 0; day < 3; day++) {
         if (day) {
@@ -65,14 +69,14 @@ const { createServer } = require('./preview.cjs');
           await page.waitForFunction(() => !document.querySelector('[data-scene-care="food"]').disabled);
         }
         assert.equal(await page.locator('.care-growth .full').count(), day, 'a new date alone cannot grow an animal');
-        const order = day % 2 ? ['water', 'food'] : ['food', 'water'];
+        const order = type === 'fish' ? ['food'] : day % 2 ? ['water', 'food'] : ['food', 'water'];
         for (const [index, kind] of order.entries()) {
           const stock = await page.evaluate(kind => __abc.Store.farm()[kind], kind);
           await page.locator('[data-scene-care="' + kind + '"]').click();
           assert.equal(await page.locator('[data-scene-care="' + kind + '"]').isDisabled(), true);
           assert.equal(await page.locator('[data-care="' + kind + '"]').isDisabled(), true);
           assert.equal(await page.evaluate(kind => __abc.Store.farm()[kind], kind), stock - 1);
-          assert.equal(await page.locator('.care-growth .full').count(), day + index);
+          assert.equal(await page.locator('.care-growth .full').count(), day + Number(index === order.length - 1));
           const saved = await page.evaluate(() => JSON.stringify(__abc.Store.farm()));
           await page.locator('[data-scene-care="' + kind + '"]').evaluate(el => el.click());
           assert.equal(await page.evaluate(() => JSON.stringify(__abc.Store.farm())), saved);
@@ -83,18 +87,28 @@ const { createServer } = require('./preview.cjs');
             assert.equal(await page.locator('[data-scene-care="water"]').isEnabled(), true);
           }
         }
-        assert.equal(await page.locator('.daily-care .done').count(), 2);
+        assert.equal(await page.locator('.daily-care .done').count(), order.length);
         assert.equal(await page.locator('[data-animal="' + uid + '"] .animal-need').count(), 0);
       }
       assert.equal(await page.locator('[data-animal="' + uid + '"] svg').getAttribute('data-age'), 'adult');
       assert.equal(await page.locator('.care-portrait svg').getAttribute('data-age'), 'adult');
       if(type === 'chick') assert.match(await page.locator('#farm-care h2').innerText(), /母鸡/);
+      if(type === 'shell') assert.match(await page.locator('#farm-care h2').innerText(), /珍珠贝/);
+      if(type === 'fish') assert.equal(await page.locator('#production-slot').innerText(), '');
       const q = await page.evaluate(uid => __abc.FarmEconomy.animalQuote(__abc.Store.farm(), uid), uid);
-      assert.equal(q.price, prices[type]); assert.equal(q.profitRate, 1); assert.equal(q.growCost, 5);
+      assert.equal(q.price, prices[type]); assert.equal(q.profitRate, type === 'fish' ? 15 / 11 : 1); assert.equal(q.growCost, type === 'fish' ? 3 : 5);
       assert.match(await page.locator('#care-sell').getAttribute('aria-label'), new RegExp(prices[type] + ' 金币'));
       await page.locator('[data-scene-care="pet"]').click();
       assert.equal(await page.locator('[data-animal="' + uid + '"]').getAttribute('data-behavior'), modes[type][1]);
     }
+    const pearlStock = () => page.evaluate(() => __abc.FarmEconomy.stock(__abc.Store.farm(), 'pearl'));
+    const beforePickup = await pearlStock();
+    await select(pairs.shell[0]);
+    await page.locator('[data-find-pearl]').click();
+    const focusedId = Number(await page.locator('[data-pickup="pearl"]:focus').getAttribute('data-drop-id'));
+    assert.equal(await page.evaluate(id => __abc.FarmEconomy.groundDrops(__abc.Store.farm()).find(d => d.id === id).uid, focusedId), pairs.shell[0]);
+    await page.locator('[data-pickup="pearl"]:focus').click();
+    assert.equal(await pearlStock(), beforePickup + 1);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await select(pairs.cat[0]); await page.locator('[data-scene-care="pet"]').click();
     assert.equal(await page.locator('.care-portrait .creature-pose').evaluate(el => getComputedStyle(el).animationName), 'cat-roll');
@@ -109,7 +123,7 @@ const { createServer } = require('./preview.cjs');
     await page.locator('[data-target="farm"]').click();
     await select(pairs.fish[0]);
     assert.equal(await page.locator('[data-care="food"]').isDisabled(), true);
-    assert.equal(await page.locator('[data-care="water"]').isDisabled(), true);
+    assert.equal(await page.locator('[data-care="water"], [data-scene-care="water"], [data-replay-care="water"], .farm-animal.selected [data-map-need="water"]').count(), 0);
     await select(pairs.chick[0]);
     assert.equal(await page.evaluate(uid => __abc.Store.farm().care[uid].affection, pairs.chick[0]), 5);
     assert.match(await page.locator('#farm-care h2').innerText(), /母鸡/);
@@ -118,11 +132,11 @@ const { createServer } = require('./preview.cjs');
     page.once('dialog', d => d.accept()); await page.locator('[data-sell="animal"][data-uid="' + pairs.chick[0] + '"]').click();
     assert.equal(await page.evaluate(() => __abc.Store.farm().coins), coins + 20);
     assert.equal(await page.evaluate(() => __abc.FarmEconomy.animalCapacity(__abc.Store.farm(), 'chick').count), 1);
-    const gallery = await page.evaluate(() => ['chick','cat','dog','bee','fish'].map(type => ({type,young:FarmArt.animal(type,false),adult:FarmArt.animal(type,true)})));
-    const preview = await context.newPage(); await preview.setViewportSize({width:1100,height:650});
-    await preview.setContent(`<html lang="zh"><head><link rel="stylesheet" href="${origin}/css/farm-life.css?v=48"><link rel="stylesheet" href="${origin}/css/farm-growth.css?v=48"><style>body{margin:0;padding:28px;background:#f8f5e9;font-family:Arial,'Microsoft YaHei',sans-serif;color:#506544}h1{font-size:24px;margin:0 0 22px}main{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}article{padding:14px;background:#fffdf6;border:1px solid #dce3cc;border-radius:22px;text-align:center}h2{font-size:16px;margin:0 0 8px}svg{width:150px;height:150px;display:block;margin:auto}small{display:block;color:#81916d;font-size:14px}.arrow{font-size:22px;margin:5px}</style></head><body><h1>长大了，会变成什么样？</h1><main>${gallery.map((g,i)=>`<article><h2>${['小鸡 → 母鸡','小猫 → 猫咪','小狗 → 狗狗','小蜜蜂 → 蜜蜂','小鱼 → 大鱼'][i]}</h2>${g.young}<small>幼年</small><div class="arrow">↓</div>${g.adult}<small>成年</small></article>`).join('')}</main></body></html>`);
+    const gallery = await page.evaluate(() => ['chick','cat','dog','bee','shell','fish'].map(type => ({type,young:FarmArt.animal(type,false),adult:FarmArt.animal(type,true)})));
+    const preview = await context.newPage(); await preview.setViewportSize({width:1280,height:650});
+    await preview.setContent(`<html lang="zh"><head><link rel="stylesheet" href="${origin}/css/farm-life.css?v=48"><link rel="stylesheet" href="${origin}/css/farm-growth.css?v=48"><link rel="stylesheet" href="${origin}/css/farm-care.css?v=72"><style>body{margin:0;padding:28px;background:#f8f5e9;font-family:Arial,'Microsoft YaHei',sans-serif;color:#506544}h1{font-size:24px;margin:0 0 22px}main{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}article{padding:14px;background:#fffdf6;border:1px solid #dce3cc;border-radius:22px;text-align:center}h2{font-size:16px;margin:0 0 8px}svg{width:150px;height:150px;display:block;margin:auto}small{display:block;color:#81916d;font-size:14px}.arrow{font-size:22px;margin:5px}</style></head><body><h1>长大了，会变成什么样？</h1><main>${gallery.map((g,i)=>`<article><h2>${['小鸡 → 母鸡','小猫 → 猫咪','小狗 → 狗狗','小蜜蜂 → 蜜蜂','小贝壳 → 珍珠贝','小鱼 → 大鱼'][i]}</h2>${g.young}<small>幼年</small><div class="arrow">↓</div>${g.adult}<small>成年</small></article>`).join('')}</main></body></html>`);
     fs.mkdirSync('test-results',{recursive:true}); await preview.screenshot({path:'test-results/animal-growth-comparison.png'});
     assert.deepEqual(errors,[]);
-    console.log('PASS: ten age forms and friendship responses, three-day paired-care maturation, per-day limits, midnight UI rollover, saved partial/full care, exact 100% resale profit, reduced motion, selling and mobile care layout.');
+    console.log('PASS: twelve age forms and friendship responses, pond pearl pickup, three-day paired-care maturation, per-day limits, midnight UI rollover, saved partial/full care, exact 100% resale profit, reduced motion, selling and mobile care layout.');
   } finally { await browser.close(); server.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -591,7 +591,38 @@ const ZooArt = (() => {
       (forest ? fern(13,299,1.35,'#365d49') + fern(432,294,1.2,'#416e51') : dryGrass([4,40,411,445],286,type === 'kangaroo' ? '#819273' : '#929252')) +
       (type === 'panda' ? '<path d="M43 300 28 153m27 147L48 174" stroke="#426e50" stroke-width="7"/><path d="m26 189 9-1m-6 31 9-1m-7 31 9-1m6-35 8-1m-5 31 8-1" stroke="#bdd2a2" stroke-width="2"/>' : '');
   }
-  function scene(type, preyId, { unlocked = false, interactive = false, label = '' } = {}) {
+  // Anchors use the same SVG coordinates as the served food and mouth poses.
+  const mealEffects = {
+    elephant: { food: [107,189], bite: [176,137], color: '#c79739', shape: 'straw' },
+    giraffe: { food: [134,94], bite: [149,80], color: '#73a650', shape: 'leaf' },
+    monkey: { food: [203,166], bite: [219,123], color: '#edb748', shape: 'crumb' },
+    panda: { food: [236,150], bite: [220,131], color: '#77a14d', shape: 'leaf' },
+    penguin: { food: [165,125], bite: [212,96], color: '#66b9d8', shape: 'drop' },
+    parrot: { food: [166,163], bite: [155,132], color: '#ba8555', shape: 'crumb' },
+    kangaroo: { food: [157,179], bite: [158,167], color: '#7fa34d', shape: 'straw' },
+    snake: { food: [110,148], bite: [142,130], color: '#f5dfaf', shape: 'arc' },
+    lion: { food: [209,183], bite: [65,187], color: '#d3a262', shape: 'dust' },
+  };
+  function feedEffects(type) {
+    const { food, bite, color, shape } = mealEffects[type];
+    const particle = {
+      leaf: 'M-5 2Q-5-5 6-4Q6 4-5 2Z', straw: 'M-6 1 3-6 6-4-3 4Z',
+      crumb: 'm-4-3 6-2 3 4-4 4-5-2Z', drop: 'M0-7Q9 3 2 5Q-6 7-4 0Z',
+      arc: 'M-3 4Q3 0-2-5L0-7Q8 0 0 6Z', dust: 'M-6 2Q-8-3-3-5Q1-8 4-3Q10 1 5 4Q-1 7-6 2Z',
+    }[shape];
+    return `<g class="zoo-meal-effects" aria-hidden="true" pointer-events="none">
+      <g transform="translate(${food})"><ellipse class="zoo-food-glint" rx="26" ry="12" fill="none" stroke="#fff0a3" stroke-width="3.5"/></g>
+      <g transform="translate(${bite})" fill="${color}" stroke="#fff4dc" stroke-width="1.4">
+        ${[[-34,-19,-38],[-17,-33,26],[10,-34,-18],[32,-16,54],[-32,9,-50]].map(([x,y,angle]) =>
+          `<path class="zoo-bite-fragment" d="${particle}" style="--crumb-x:${x}px;--crumb-y:${y}px;--crumb-turn:${angle}deg"/>`).join('')}
+      </g>
+      <g transform="translate(${bite[0]+27} ${bite[1]-32})"><g class="zoo-meal-heart">
+        <path d="M0 7C-21-4-13-18-3-12L0-9Q7-20 14-12Q22-3 0 7Z" fill="#e98578" stroke="#fff5db" stroke-width="2.3"/>
+        <path d="m18-13 2-5 1.5 5 5 1.5-5 2-1.5 5-2-5-5-2Z" fill="#ffdf85"/>
+      </g></g>
+    </g>`;
+  }
+  function scene(type, preyId, { unlocked = false, feeding = false, interactive = false, label = '' } = {}) {
     const environment = environments[type];
     const prey = type === 'lion' && huntPrey[preyId];
     const meal = food[type] || '';
@@ -623,6 +654,7 @@ const ZooArt = (() => {
           <g class="zoo-touch-response" aria-hidden="true"><path d="M209 52q-12-13-21-3-7 10 21 25 28-15 21-25-9-10-21 3" fill="#eaa88a" stroke="#fff3df" stroke-width="2"/></g>
         </g>
         ${foodBehindAnimal ? '' : meal}${prey ? huntForeground : ''}${props[type] || ''}
+        ${feeding ? feedEffects(type) : ''}
       </g></g>
       <g class="zoo-layer-front" aria-hidden="true">${depthForeground(type)}</g>
       ${unlocked ? '' : '<g class="zoo-scene-lock" transform="translate(399 263)" aria-hidden="true"><circle r="22" fill="#fff8e8" stroke="#d8c9a5" stroke-width="2"/><path d="M-7-3v-6a7 7 0 0 1 14 0v6" fill="none" stroke="#9b8e6e" stroke-width="3"/><rect x="-11" y="-4" width="22" height="18" rx="4" fill="#c8b17b"/><path d="M0 2v5" stroke="#fff9e6" stroke-width="3" stroke-linecap="round"/></g>'}

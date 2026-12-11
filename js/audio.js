@@ -11,6 +11,7 @@ const Sound = (() => {
   let soundManifest = null; // { "A": "a.mp3", ... }，来自 sounds/manifest.json
   const wordClipBuffers = new Map();
   let animalPlayback = null;
+  let zooOutput = null;
   const animalClipBuffers = new Map();
   function releaseAnimalMedia(playback) {
     clearTimeout(playback.startTimer);
@@ -85,6 +86,7 @@ const Sound = (() => {
 
   function stop() {
     stopAnimals();
+    stopZoo();
     generation++;
     timers.forEach(clearTimeout); timers.clear();
     queue = [];
@@ -277,7 +279,7 @@ const Sound = (() => {
   }
 
   // 白噪声爆破（气球/泡泡/蛋壳音效共用底料）
-  function noiseBurst(dur, cutoff, vol, delay = 0) {
+  function noiseBurst(dur, cutoff, vol, delay = 0, output = ctx?.destination) {
     if (!ctx || muted) return;
     const t0 = ctx.currentTime + delay;
     const n = Math.floor(ctx.sampleRate * dur);
@@ -289,7 +291,7 @@ const Sound = (() => {
     const g = ctx.createGain();
     g.gain.setValueAtTime(vol, t0);
     g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.connect(f); f.connect(g); g.connect(output);
     src.start(t0);
   }
 
@@ -313,7 +315,7 @@ const Sound = (() => {
     if (SFX[name]) SFX[name]();
   }
 
-  function blip(freqStart, freqEnd, start, dur, type = 'sine', vol = 0.18, lp = 0) {
+  function blip(freqStart, freqEnd, start, dur, type = 'sine', vol = 0.18, lp = 0, output = ctx?.destination) {
     if (!ctx || muted) return;
     const t0 = ctx.currentTime + start;
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -325,8 +327,49 @@ const Sound = (() => {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     let node = o;
     if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); node = f; }
-    node.connect(g); g.connect(ctx.destination);
+    node.connect(g); g.connect(output);
     o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+
+  // Each gesture is short. One output lets mute, navigation and backgrounding
+  // silence both sounding notes and any accents already queued for that gesture.
+  function stopZoo() {
+    zooOutput?.disconnect();
+    zooOutput = null;
+  }
+  const zooNoise = (at, duration, cutoff, volume) => noiseBurst(duration, cutoff, volume, at, zooOutput);
+  const zooNote = (at, from, to, duration, volume, type = 'sine') =>
+    blip(from, to, at, duration, type, volume, type === 'sawtooth' ? 780 : 0, zooOutput);
+  function footfall(at, pitch = 160) {
+    zooNote(at, pitch, 70, .16, .18);
+    zooNoise(at, .09, 1300, .23);
+  }
+  const ZOO_CUES = {
+    leaves: () => { zooNoise(0, .28, 3800, .32); zooNoise(.17, .23, 2800, .24); },
+    chew: () => { [0, .27, .54].forEach(at => { zooNoise(at, .12, 2100, .32); zooNote(at, 240, 135, .12, .12); }); },
+    snap: () => { zooNoise(0, .08, 4900, .52); zooNote(0, 960, 380, .08, .12, 'triangle'); zooNoise(.16, .12, 2900, .25); },
+    gulp: () => { zooNote(0, 310, 535, .13, .16); zooNote(.12, 490, 140, .27, .18); },
+    water: () => { zooNoise(0, .93, 3400, .29); [0, .18, .38, .6].forEach((at, i) => zooNote(at, 680 - i * 60, 260, .14, .13)); },
+    steps: () => { footfall(0); footfall(.37, 195); },
+    bounds: () => { [0, 1.32, 2.65].forEach(at => { zooNote(at, 190, 360, .22, .11); footfall(at + .42); }); },
+    roll: () => { [0, .19, .4, .65].forEach((at, i) => footfall(at, 195 - i * 18)); },
+    swoosh: () => { zooNoise(0, .62, 2400, .33); zooNote(0, 390, 165, .4, .08); },
+    wings: () => { [0, .22, .46, .68].forEach(at => zooNoise(at, .18, 1750, .33)); },
+    ice: () => { zooNoise(0, .85, 5200, .28); zooNote(.04, 980, 580, .58, .07); },
+    hiss: () => { zooNoise(0, .63, 6500, .32); zooNoise(.38, .3, 5200, .19); },
+    chirp: () => { zooNote(0, 1220, 1870, .14, .13); zooNote(.2, 1550, 930, .21, .12); },
+    chatter: () => { [0, .16, .4].forEach(at => zooNote(at, 650, 370, .13, .12, 'triangle')); },
+    rumble: () => { zooNote(0, 178, 93, .72, .13, 'sawtooth'); zooNoise(.04, .63, 940, .19); },
+    chime: () => { zooNote(0, 660, 660, .22, .12); zooNote(.13, 880, 880, .32, .12); },
+  };
+  function zooCue(name) {
+    if (muted || document.hidden || !ctx || !ZOO_CUES[name]) return;
+    resumeAudio();
+    if (!zooOutput) {
+      zooOutput = ctx.createGain();
+      zooOutput.connect(ctx.destination);
+    }
+    ZOO_CUES[name]();
   }
 
   const ANIMAL_CALLS = {
@@ -363,6 +406,7 @@ const Sound = (() => {
 
   function animalVoice(type, action = 'touch', { adult = type === 'hen', onStart } = {}) {
     stopAnimals();
+    if (type === 'shell' && !muted && !document.hidden) return sfx('bubble');
     const species = type === 'hen' ? 'chick' : type;
     if (muted || !Object.prototype.hasOwnProperty.call(ANIMAL_CALLS, species) || document.hidden) return;
     let call = ANIMAL_CALLS[species][adult ? 1 : 0];
@@ -462,7 +506,7 @@ const Sound = (() => {
   });
   window.addEventListener('pagehide', stop);
 
-  return { init, speak, guide, speakSeq, stop, stopAnimals, sfx, voice: animalVoice, setMuted, letterIntro, probeSounds,
+  return { init, speak, guide, speakSeq, stop, stopAnimals, sfx, zooCue, stopZoo, voice: animalVoice, setMuted, letterIntro, probeSounds,
            get activeAnimalSounds() { return animalPlayback ? 1 : 0; },
            get muted() { return muted; } };
 })();

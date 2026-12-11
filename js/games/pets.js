@@ -1,34 +1,38 @@
 /* Storybook farm. Existing saved animals, crops, currency and mastery rules are retained. */
 const Pets = (() => {
   const SHOP = [
-    { id: 'seed-nut',  emoji: '🌰', word: 'NUT',  kind: 'seed', crop: 'nut',  price: 2,  name: 'Nut Seed 坚果种子' },
-    { id: 'seed-bean', emoji: '🫘', word: 'BEAN', kind: 'seed', crop: 'bean', price: 4,  name: 'Bean Seed 豆种子' },
-    { id: 'seed-corn', emoji: '🌽', word: 'CORN', kind: 'seed', crop: 'corn', price: 6,  name: 'Corn Seed 玉米种子' },
-    { id: 'chick', emoji: '🐣', word: 'EGG',  kind: 'animal', price: FarmEconomy.ANIMAL_PRICES.chick,  name: 'Chick 小鸡' },
+    { id: 'seed-nut',  emoji: '🌰', word: 'NUT',  kind: 'seed', crop: 'nut', price: FarmEconomy.ITEMS.nut.seed,  name: 'Nut Seed 坚果种子' },
+    { id: 'seed-bean', emoji: '🫘', word: 'BEAN', kind: 'seed', crop: 'bean', price: FarmEconomy.ITEMS.bean.seed,  name: 'Bean Seed 豆种子' },
+    { id: 'seed-corn', emoji: '🌽', word: 'CORN', kind: 'seed', crop: 'corn', price: FarmEconomy.ITEMS.corn.seed,  name: 'Corn Seed 玉米种子' },
+    { id: 'chick', emoji: '🐥', word: 'CHICK',  kind: 'animal', price: FarmEconomy.ANIMAL_PRICES.chick,  name: 'Chick 小鸡' },
     { id: 'bee',   emoji: '🐝', word: 'BEE',  kind: 'animal', price: FarmEconomy.ANIMAL_PRICES.bee,  name: 'Bee 蜜蜂' },
     { id: 'cat',   emoji: '🐱', word: 'CAT',  kind: 'animal', price: FarmEconomy.ANIMAL_PRICES.cat, name: 'Cat 猫咪' },
     { id: 'dog',   emoji: '🐶', word: 'DOG',  kind: 'animal', price: FarmEconomy.ANIMAL_PRICES.dog, name: 'Dog 狗狗' },
     { id: 'fish',  emoji: '🐟', word: 'FISH', kind: 'animal', price: FarmEconomy.ANIMAL_PRICES.fish,  name: 'Fish 小鱼' },
+    { id: 'shell', emoji: '🐚', word: 'SHELL', kind: 'animal', price: FarmEconomy.ANIMAL_PRICES.shell, name: 'Shell 小贝壳' },
     { id: 'cow', emoji: '🐄', word: 'COW', kind: 'animal', price: FarmEconomy.ANIMAL_PRICES.cow, name: 'Cow 小牛' },
     { id: 'sheep', emoji: '🐑', word: 'SHEEP', kind: 'animal', price: FarmEconomy.ANIMAL_PRICES.sheep, name: 'Sheep 小羊' },
-    { id: 'food',  emoji: '🥣', word: 'FEED',  kind: 'supply', gives: { food: FarmEconomy.SUPPLIES.food.amount },  price: FarmEconomy.SUPPLIES.food.price, name: 'Feed 饲料×3' },
-    { id: 'water', emoji: '💧', word: 'WATER', kind: 'supply', gives: { water: FarmEconomy.SUPPLIES.water.amount }, price: FarmEconomy.SUPPLIES.water.price, name: 'Water 水×3' },
+    { id: 'food',  emoji: '🥣', word: 'FEED',  kind: 'supply', price: FarmEconomy.SUPPLIES.food.price, name: 'Feed 饲料' },
+    { id: 'water', emoji: '💧', word: 'WATER', kind: 'supply', price: FarmEconomy.SUPPLIES.water.price, name: 'Water 水' },
   ];
   const GROW_MAX = FarmEconomy.GROW_MAX;
+  const shopName = item => item.name.split(' ').at(-1);
+  const shopPrice = (item, quantity = FarmEconomy.MIN_SUPPLY) =>
+    item.kind === 'animal' ? item.price : FarmEconomy.supplyPrice(item.crop || item.id, quantity);
   const byId = id => SHOP.find(x => x.id === (id === 'hen' ? 'chick' : id));
   const ZONES = {
     yard: { icon: '🏡', name: '小院', en: 'Little yard', hint: '点一点小鸡，和它做朋友', speech: 'Tap the chick!' },
     field: { icon: '🌱', name: '菜园', en: 'Growing garden', hint: '今天浇水，明天长大一点', speech: 'Tap a garden bed!' },
     pets: { icon: '🐾', name: '草地', en: 'Cozy meadow', hint: '摸摸小伙伴，和它更亲近', speech: 'Tap an animal!' },
-    pond: { icon: '💧', name: '池塘', en: 'Little pond', hint: '看看水里的小鱼，今天过得好吗', speech: 'Tap the fish!' },
+    pond: { icon: '💧', name: '池塘', en: 'Little pond', hint: '点点小鱼，摸摸池底的贝壳', speech: 'Tap a fish or a shell!' },
   };
-  const ZONE_OF = { chick: 'yard', hen: 'yard', bee: 'field', cat: 'pets', dog: 'pets', fish: 'pond', cow: 'pets', sheep: 'pets' };
+  const ZONE_OF = { chick: 'yard', hen: 'yard', bee: 'field', cat: 'pets', dog: 'pets', fish: 'pond', shell: 'pond', cow: 'pets', sheep: 'pets' };
   const animalName = a => {
-    const young = { chick: '小鸡', cat: '小猫', dog: '小狗', bee: '小蜜蜂', fish: '小鱼', cow: '小牛', sheep: '小羊' };
-    const mature = { chick: '母鸡', hen: '母鸡', cat: '猫咪', dog: '狗狗', bee: '蜜蜂', fish: '大鱼', cow: '奶牛', sheep: '绵羊' };
+    const young = { chick: '小鸡', cat: '小猫', dog: '小狗', bee: '小蜜蜂', fish: '小鱼', shell: '小贝壳', cow: '小牛', sheep: '小羊' };
+    const mature = { chick: '母鸡', hen: '母鸡', cat: '猫咪', dog: '狗狗', bee: '蜜蜂', fish: '大鱼', shell: '珍珠贝', cow: '奶牛', sheep: '绵羊' };
     return ((grown(Store.farm(), a.uid) ? mature : young)[a.type] || '小伙伴') + (a.serial ? ' ' + a.serial + '号' : '');
   };
-  const shopArt = item => item.id === 'chick' ? '<span>🥚</span>' : item.kind === 'animal' ? FarmArt.animal(item.id) : '<span>' + item.emoji + '</span>';
+  const shopArt = item => item.kind === 'animal' ? FarmArt.animal(item.id) : '<span>' + item.emoji + '</span>';
   const coinIcon = '<span class="coin-icon" aria-label="金币">●</span>';
   const meter = (icon, value, max) => Array.from({ length: max }, (_, i) => `<i class="need-pip ${i < value ? 'full' : ''}" style="opacity:${.2 + .8 * Math.min(1, Math.max(0, value - i))}" aria-hidden="true">${icon}</i>`).join('');
   let curZone = 'yard', selected = null, ticker = null, shopKind = 'animal', spellToken = 0, pendingPlot = null, focusOnReturn = null, renderedCareDay = null;
@@ -57,7 +61,6 @@ const Pets = (() => {
         const p = f.plots[+btn.dataset.plot];
         updatePlot(btn, p, FarmEconomy.cropState(p, now));
       });
-      FarmBusiness.refreshCropDialog(f, now);
     }, 1000);
   }
 
@@ -72,7 +75,8 @@ const Pets = (() => {
     if (!state) return '<span class="bed-icon" aria-hidden="true">🌱＋</span>';
     const need = !state.mature && !state.watered ? `<span class="animal-need crop-water-need" aria-hidden="true"><svg viewBox="0 0 32 36"><path d="M16 3C13 10 5 17 5 23a11 11 0 0 0 22 0c0-6-8-13-11-20Z" fill="#46b5e1" stroke="#2486b3" stroke-width="2"/><path d="M10 22q-1 6 5 7" fill="none" stroke="#e9faff" stroke-width="3" stroke-linecap="round"/></svg></span>` : '';
     const harvest = state.mature ? `<span class="bed-status" aria-hidden="true">🧺 ×${state.yieldCount}</span>` : '';
-    return `<span class="bed-icon ${state.mature ? 'ready' : ''}">${FarmArt.crop(p.crop, state.stage)}</span>${harvest}${need}`;
+    const statusClass = state.mature ? 'ready' : state.watered ? 'watered' : '';
+    return `<span class="bed-icon ${statusClass}">${FarmArt.crop(p.crop, state.stage)}</span>${harvest}${need}`;
   }
   function updatePlot(bed, p, state) {
     const status = plotStatus(p, state);
@@ -81,11 +85,10 @@ const Pets = (() => {
     bed.setAttribute('aria-label', plotLabel(+bed.dataset.plot, p, state));
     bed.innerHTML = plotContent(p, state);
   }
-  function openShop(kind = 'animal') { shopKind = kind; App.show('shop'); }
-  function focusProduct(item) {
-    const drop = document.querySelector(`#farm-map-drops [data-pickup="${item}"]`);
+  function openShop(kind = 'animal', plot = null) { pendingPlot = plot; shopKind = kind; App.show('shop'); }
+  function focusProduct(item, id) {
+    const drop = FarmMap.focusProduct(item, id);
     if (!drop) return;
-    FarmMap.focusProduct(item, drop.dataset.dropId);
     document.getElementById('farm-map-viewport').scrollIntoView({ block: 'nearest' });
     drop.focus({ preventScroll: true });
   }
@@ -128,6 +131,25 @@ const Pets = (() => {
       };
     });
   }
+  function mapAnimal(farm, animal, now) {
+    const { uid, type } = animal, name = animalName(animal);
+    const today = FarmEconomy.dailyCare(farm, uid, now);
+    const needs = (FarmEconomy.needsWater(type) ? ['food', 'water'] : ['food']).filter(kind => !today[kind]);
+    const next = needs.find(kind => farm[kind] > 0) || needs[0];
+    const labels = { food: type === 'shell' ? '喂藻' : '喂食', water: ZONE_OF[type] === 'pond' ? '添清水' : '喂水' };
+    const icons = { food: type === 'shell' ? '🌿' : '🥣', water: '💧' };
+    const actionLabel = kind => farm[kind] > 0 ? '给' + name + labels[kind] : '去商店买' + (kind === 'food' ? '饲料' : '水');
+    const product = FarmEconomy.PRODUCERS[type]?.action ? FarmEconomy.production(farm, uid) : null;
+    const ready = product?.count > 0;
+    return `<div class="farm-animal ${selected === uid ? 'selected' : ''}" data-animal="${esc(uid)}" data-species="${type}" role="group" aria-label="${name}">
+      <button type="button" class="animal-body" data-map-body="${next || ''}" aria-label="${next ? actionLabel(next) : '和' + name + '打招呼'}">
+        <span class="animal-emote" aria-hidden="true"></span>${FarmArt.animal(type, grown(farm, uid), ready)}<span class="animal-ripple" aria-hidden="true"></span>
+      </button>
+      ${needs.map(kind => `<button type="button" class="animal-need" data-map-need="${kind}" aria-label="${actionLabel(kind)}">${icons[kind]}</button>`).join('')}
+      ${ready ? '<span class="animal-need livestock-ready" aria-label="可以' + product.label + '">' + FarmEconomy.ITEMS[product.item].icon + '</span>' : ''}
+      <button type="button" class="animal-label" data-map-greet aria-pressed="${selected === uid}" aria-label="和${name}打招呼">${name}</button>
+    </div>`;
+  }
   function renderFarmScene() {
     FarmMap.detach(); FarmLife.detach();
     const now = Date.now();
@@ -147,14 +169,7 @@ const Pets = (() => {
             <div id="farm-scene"><div id="farm-map-viewport" tabindex="0" role="region" aria-label="完整农场地图，可以拖动、双指缩放，或用方向键移动">
               <div id="farm-map-world" style="width:${map.width}px;height:${map.height}px">
                 ${FarmMap.art(map)}
-                <div class="farm-herd life-area map-actors" role="group" aria-label="农场里的全部小伙伴">${animals.map(a => {
-                  const today = FarmEconomy.dailyCare(f, a.uid);
-                  const product = FarmEconomy.PRODUCERS[a.type]?.action ? FarmEconomy.production(f, a.uid) : null;
-                  const ready = product?.count > 0;
-                  return `<button class="farm-animal ${selected === a.uid ? 'selected' : ''}" data-animal="${esc(a.uid)}" data-species="${a.type}" aria-label="照顾${animalName(a)}${ready ? '，可以' + product.label : ''}" aria-pressed="${selected === a.uid}">
-                    ${ready ? '<span class="animal-need livestock-ready" aria-hidden="true">' + FarmEconomy.ITEMS[product.item].icon + '</span>' : !today.food || !today.water ? '<span class="animal-need">' + (!today.food ? '🥣' : '💧') + '</span>' : ''}
-                    <span class="animal-emote" aria-hidden="true"></span>${FarmArt.animal(a.type, grown(f, a.uid), ready)}<span class="animal-label">${animalName(a)}</span><span class="animal-ripple" aria-hidden="true"></span></button>`;
-                }).join('')}</div>
+                <div class="farm-herd life-area map-actors" role="group" aria-label="农场里的全部小伙伴">${animals.map(a => mapAnimal(f, a, now)).join('')}</div>
                 <div class="map-crops" role="group" aria-label="菜园">${f.plots.map((p,i) => {
                   const r = map.plots[i], state = FarmEconomy.cropState(p, now);
                   return `<button class="garden-bed" style="left:${r.x}px;top:${r.y}px;width:${r.width * map.unit}px;height:${r.height * map.unit}px" data-plot="${i}" data-crop-status="${plotStatus(p, state)}" aria-label="${plotLabel(i, p, state)}">${plotContent(p, state)}</button>`;
@@ -179,13 +194,22 @@ const Pets = (() => {
         <footer class="farm-footer"><span aria-hidden="true">🌼 🌼 🌼</span><button class="picture-action" id="farm-learn" aria-label="去单词探险，练习赚金币"><span>🎁 🔤</span><small>单词探险</small></button></footer>
       </div>`;
     document.querySelectorAll('[data-zone]').forEach(btn => btn.onclick = () => { goZone(btn.dataset.zone); Sound.sfx('tap'); });
-    document.querySelectorAll('[data-animal]').forEach(btn => btn.onclick = () => {
-      selectAnimal(btn.dataset.animal);
+    document.querySelectorAll('#farm-body [data-animal]').forEach(actor => actor.onclick = event => {
+      if (!actor.isConnected) return;
+      const button = event.target.closest('button');
+      if (!button) return;
+      const keyboard = button.matches(':focus-visible');
+      selectAnimal(actor.dataset.animal);
       if (FarmMap.state().camera?.scale < .65) FarmMap.focusAnimal(selected);
-      FarmLife.react(selected);
+      const kind = button.dataset.mapNeed || button.dataset.mapBody;
+      if (!kind) { FarmLife.react(selected); return; }
+      care(kind);
+      if (keyboard && document.body.dataset.screen === 'farm') {
+        document.querySelector('.farm-animal.selected [data-map-body]')?.focus({ preventScroll: true });
+      }
     });
     document.querySelectorAll('[data-plot]').forEach(btn => btn.onclick = () => tapPlot(+btn.dataset.plot));
-    document.getElementById('farm-listen').onclick = () => Sound.guide('拖动地图逛农场。点小动物照顾它，点地上的鸡蛋或蜂蜜，就能捡进仓库。');
+    document.getElementById('farm-listen').onclick = () => Sound.guide('点小动物或饭碗喂食，点水滴喂水。点名字打招呼，点地上的收获就能捡进仓库。');
     document.getElementById('farm-adopt')?.addEventListener('click', () => openShop());
     document.getElementById('farm-learn').onclick = () => App.show('words');
     renderCare(); FarmBusiness.mount();
@@ -195,7 +219,7 @@ const Pets = (() => {
   }
   function selectAnimal(uid) {
     selected = uid;
-    document.querySelectorAll('[data-animal]').forEach(b => { b.classList.toggle('selected', b.dataset.animal === uid); b.setAttribute('aria-pressed', String(b.dataset.animal === uid)); });
+    document.querySelectorAll('#farm-body [data-animal]').forEach(b => { b.classList.toggle('selected', b.dataset.animal === uid); b.querySelector('[data-map-greet]').setAttribute('aria-pressed', String(b.dataset.animal === uid)); });
     renderCare();
   }
 
@@ -208,25 +232,31 @@ const Pets = (() => {
     const producer = FarmEconomy.PRODUCERS[a?.type];
     const product = producer?.action ? FarmEconomy.production(f, a.uid) : null;
     const isAdult = a && grown(f, a.uid);
-    const foodIcon = a?.type === 'bee' ? '🌸' : a?.type === 'fish' ? '🟤' : ['chick', 'hen'].includes(a?.type) ? '🌾' : producer?.action ? '🌿' : '🥣';
-    const feedIcon = producer?.action ? foodIcon : '🥣';
-    const waterLabel = a?.type === 'fish' ? '添清水' : '喂水';
+    const isShell = a?.type === 'shell';
+    const needsWater = FarmEconomy.needsWater(a?.type);
+    const inPond = ZONE_OF[a?.type] === 'pond';
+    const petLabel = isShell ? '摸摸贝壳' : '摸摸头';
+    const feedLabel = isShell ? '喂藻' : '喂食';
+    const foodActionLabel = today?.food ? '今天已' + feedLabel + '，明天再来' : '今天' + feedLabel + '一次';
+    const foodIcon = FarmMotion.foodIconFor(a?.type);
+    const feedIcon = isShell || producer?.action ? foodIcon : '🥣';
+    const waterLabel = inPond ? '添清水' : '喂水';
     const quick = document.getElementById('farm-quick-care');
     if (quick && a) {
-      quick.innerHTML = `<span class="quick-friend">${animalName(a)}</span><button data-scene-care="pet" aria-label="摸摸头">🖐️💛</button><button data-scene-care="food" aria-label="${today.food ? '今天已喂食，明天再来' : '今天喂食一次'}" ${today.food ? 'disabled' : ''}>${feedIcon}${today.food ? '✓' : f.food ? '' : '＋'}</button><button data-scene-care="water" aria-label="${today.water ? '今天已' + waterLabel + '，明天再来' : '今天' + waterLabel + '一次'}" ${today.water ? 'disabled' : ''}>💧${today.water ? '✓' : f.water ? '' : '＋'}</button>`;
+      quick.innerHTML = `<span class="quick-friend">${animalName(a)}</span><button data-scene-care="pet" aria-label="${petLabel}">🖐️💛</button><button data-scene-care="food" aria-label="${foodActionLabel}" ${today.food ? 'disabled' : ''}>${feedIcon}${today.food ? '✓' : f.food ? '' : '＋'}</button>${needsWater ? `<button data-scene-care="water" aria-label="${today.water ? '今天已' + waterLabel + '，明天再来' : '今天' + waterLabel + '一次'}" ${today.water ? 'disabled' : ''}>💧${today.water ? '✓' : f.water ? '' : '＋'}</button>` : ''}`;
       if (product?.count) quick.insertAdjacentHTML('beforeend', `<button data-collect="${esc(a.uid)}" aria-label="${product.label}">${FarmEconomy.ITEMS[product.item].icon}</button>`);
       quick.querySelectorAll('[data-scene-care]').forEach(btn => btn.onclick = () => care(btn.dataset.sceneCare));
       FarmBusiness.bindProduction(quick);
     }
     box.innerHTML = a ? `<div class="care-portrait" data-animal-portrait="${esc(a.uid)}">${FarmArt.animal(a.type, isAdult, !!product?.count)}</div>
-      <h2>${animalName(a)}</h2><button id="care-listen" class="care-subtitle care-listen" aria-label="听每日照顾和成长规则">${isAdult ? '🌼 💛 🔊' : '☀️ 🥣＋💧 → 🌱 🔊'}</button>
+      <h2>${animalName(a)}</h2><button id="care-listen" class="care-subtitle care-listen" aria-label="听每日照顾和成长规则">${isAdult ? '🌼 💛 🔊' : '☀️ ' + feedIcon + (needsWater ? '＋💧' : '') + ' → 🌱 🔊'}</button>
       <div class="care-growth" aria-label="成长 ${Math.round(c.growth / GROW_MAX * 100)}%，${growDays} 个照顾日成年"><span>🌱</span><span class="picture-meter">${meter('🌼', c.growth * growDays / GROW_MAX, growDays)}</span></div>
       <div class="care-growth-preview" aria-label="幼年到成年"><span>${FarmArt.animal(a.type === 'hen' ? 'chick' : a.type, false)}</span><i aria-hidden="true">→</i><span>${FarmArt.animal(a.type, true)}</span></div>
       <div class="care-affection" aria-label="好感度 ${c.affection || 0}/5，摸摸增加好感，满了有特别动作"><span>💗</span><span class="picture-meter">${meter('💗', c.affection || 0, FarmEconomy.AFFECTION_MAX)}</span></div>
-      <div class="care-needs daily-care" aria-label="今天的照顾"><i aria-hidden="true">☀️</i><span class="${today.food ? 'done' : ''}" aria-label="今天${today.food ? '已' : '未'}喂食"><span>🥣</span><b aria-hidden="true">${today.food ? '✓' : '○'}</b></span><span class="${today.water ? 'done' : ''}" aria-label="今天${today.water ? '已' : '未'}${waterLabel}"><span>💧</span><b aria-hidden="true">${today.water ? '✓' : '○'}</b></span></div>
-      <div class="care-actions"><button data-care="pet" aria-label="摸摸头"><span>🖐️💛</span><b>摸摸</b></button><button data-care="food" aria-label="${today.food ? '今天已喂食，明天再来' : f.food ? '今天喂食一次' : '去商店找食物'}" ${today.food ? 'disabled' : ''}><span>${today.food ? feedIcon + '✓' : f.food ? feedIcon : '🧺' + feedIcon}</span><b>${today.food ? '喂过啦' : '喂食'}</b><small>×${f.food}</small></button><button data-care="water" aria-label="${today.water ? '今天已' + waterLabel + '，明天再来' : f.water ? '今天' + waterLabel + '一次' : '去商店找水'}" ${today.water ? 'disabled' : ''}><span>${today.water ? '💧✓' : f.water ? '💧' : '🧺💧'}</span><b>${today.water ? (a.type === 'fish' ? '添过啦' : '喝过啦') : waterLabel}</b><small>×${f.water}</small></button></div>
-      <p class="care-note" id="care-note" role="status" aria-label="点按钮照顾小动物">👆 🥣 💧 🖐️</p>` : `<div class="care-portrait welcome">${FarmArt.animal('chick')}</div><h2>找朋友</h2><div class="picture-cue" aria-label="学字母，购物，带小动物回家">🔤 → 🧺 → 🐣</div><button class="farm-primary picture-action" id="care-start" aria-label="${curZone === 'field' ? '去买种子' : '去找小动物'}"><span>${curZone === 'field' ? '🌱 ＋' : '🐣 ＋'}</span></button>`;
-    if (a) box.innerHTML += `<div class="care-replays" aria-label="回看照顾动作，不消耗补给">${today.food ? `<button class="care-replay" data-replay-care="food" aria-label="再看${animalName(a)}吃饭，不消耗食物">${foodIcon} ↻ 🔊</button>` : ''}${today.water ? `<button class="care-replay" data-replay-care="water" aria-label="再看${animalName(a)}${waterLabel}，不消耗水">💧 ↻ 🔊</button>` : ''}</div>`;
+      <div class="care-needs daily-care" aria-label="今天的照顾"><i aria-hidden="true">☀️</i><span class="${today.food ? 'done' : ''}" aria-label="今天${today.food ? '已' : '未'}${feedLabel}"><span>${feedIcon}</span><b aria-hidden="true">${today.food ? '✓' : '○'}</b></span>${needsWater ? `<span class="${today.water ? 'done' : ''}" aria-label="今天${today.water ? '已' : '未'}${waterLabel}"><span>💧</span><b aria-hidden="true">${today.water ? '✓' : '○'}</b></span>` : ''}</div>
+      <div class="care-actions"><button data-care="pet" aria-label="${petLabel}"><span>🖐️💛</span><b>摸摸</b></button><button data-care="food" aria-label="${today.food || f.food ? foodActionLabel : '去商店找食物'}" ${today.food ? 'disabled' : ''}><span>${today.food ? feedIcon + '✓' : f.food ? feedIcon : '🧺' + feedIcon}</span><b>${today.food ? '喂过啦' : feedLabel}</b><small>×${f.food}</small></button>${needsWater ? `<button data-care="water" aria-label="${today.water ? '今天已' + waterLabel + '，明天再来' : f.water ? '今天' + waterLabel + '一次' : '去商店找水'}" ${today.water ? 'disabled' : ''}><span>${today.water ? '💧✓' : f.water ? '💧' : '🧺💧'}</span><b>${today.water ? (inPond ? '添过啦' : '喝过啦') : waterLabel}</b><small>×${f.water}</small></button>` : ''}</div>
+      <p class="care-note" id="care-note" role="status" aria-label="点按钮照顾小动物">👆 ${feedIcon} ${needsWater ? '💧 ' : ''}🖐️</p>` : `<div class="care-portrait welcome">${FarmArt.animal('chick')}</div><h2>找朋友</h2><div class="picture-cue" aria-label="学字母，购物，带小动物回家">🔤 → 🧺 → 🐣</div><button class="farm-primary picture-action" id="care-start" aria-label="${curZone === 'field' ? '去买种子' : '去找小动物'}"><span>${curZone === 'field' ? '🌱 ＋' : '🐣 ＋'}</span></button>`;
+    if (a) box.innerHTML += `<div class="care-replays" aria-label="回看照顾动作，不消耗补给">${today.food ? `<button class="care-replay" data-replay-care="food" aria-label="再看${animalName(a)}${isShell ? '滤食微藻' : '吃饭'}，不消耗食物">${foodIcon} ↻ 🔊</button>` : ''}${needsWater && today.water ? `<button class="care-replay" data-replay-care="water" aria-label="再看${animalName(a)}${waterLabel}，不消耗水">💧 ↻ 🔊</button>` : ''}</div>`;
     box.innerHTML += '<div id="production-slot">' + (a ? FarmBusiness.productionMarkup(f, a.uid) : '') + '</div>';
     const quote = isAdult ? FarmEconomy.animalQuote(f, a.uid) : null;
     if (quote?.sellable) {
@@ -245,7 +275,9 @@ const Pets = (() => {
       FarmLife.react(a.uid, btn.dataset.replayCare);
     });
     document.getElementById('care-listen')?.addEventListener('click', () => {
-      if (isAdult && producer?.action) Sound.guide('长大后继续每天喂食、喂水。照顾满三天，就可以' + producer.label + '啦。');
+      if (!needsWater) Sound.guide('小鱼每天喂一次食物，喂满三天就长大啦。');
+      else if (isShell) Sound.guide('每天喂一次微藻，添一次清水。照顾满三天，小贝壳就长成珍珠贝。长大后，当天喂藻、添清水，就能产一颗珍珠。');
+      else if (isAdult && producer?.action) Sound.guide('长大后，当天喂食、喂水，就可以' + producer.label + '啦。');
       else Sound.guide('每天喂一次食物，再喝一次水，小动物就长大一点。点亮' + (growDays === 5 ? '五' : '三') + '朵花，就长大啦！摸摸它，会更喜欢你哦。');
     });
     document.getElementById('care-start')?.addEventListener('click', () => openShop(curZone === 'field' ? 'seed' : 'animal'));
@@ -254,14 +286,15 @@ const Pets = (() => {
 
   function care(kind) {
     const f = Store.farm(), a = f.animals.find(x => x.uid === selected);
-    if (!a) return;
+    if (!a || (kind === 'water' && !FarmEconomy.needsWater(a.type))) return;
     if (kind !== 'pet' && FarmEconomy.dailyCare(f, a.uid)[kind]) return;
     if (kind !== 'pet' && f[kind] < 1) { openShop('supply'); return; }
     let result; Store.farm(g => result = FarmEconomy.careAnimal(g, a.uid, kind));
     if (!result) return;
     renderFarmScene();
     FarmLife.react(a.uid, kind);
-    const message = kind === 'pet' ? (result.bonded ? '💗 ✨ 💗' : '🖐️ → 💗') : result.grew ? '🥣✓ 💧✓ → 🌱✨' : kind === 'food' ? '🥣 😋' : '💧 😊';
+    const feedIcon = a.type === 'shell' ? '🌿' : '🥣';
+    const message = kind === 'pet' ? (result.bonded ? '💗 ✨ 💗' : '🖐️ → 💗') : result.grew ? feedIcon + (FarmEconomy.needsWater(a.type) ? '✓ 💧✓' : '✓') + ' → 🌱✨' : kind === 'food' ? feedIcon + ' 😋' : '💧 😊';
     document.getElementById('care-note').textContent = message;
     if (result.grewUp) {
       document.querySelector('.farm-animal.selected')?.classList.add('just-grown');
@@ -273,9 +306,27 @@ const Pets = (() => {
   function tapPlot(i) {
     const bed = document.querySelector(`.garden-bed[data-plot="${i}"]`);
     if (bed?.getAttribute('aria-disabled') === 'true') return;
-    const state = FarmEconomy.cropState(Store.farm().plots[i]);
-    if (!state) { pendingPlot = i; FarmBusiness.plantDialog(i); return; }
-    if (!state.mature) { FarmBusiness.growingDialog(i); return; }
+    const farm = Store.farm(), now = Date.now();
+    const state = FarmEconomy.cropState(farm.plots[i], now);
+    if (!state) { FarmBusiness.plantDialog(i); return; }
+    if (!state.mature) {
+      if (state.watered) return;
+      if (farm.water < FarmEconomy.cropWaterCost(farm)) { FarmBusiness.waterShopDialog(); return; }
+      let watered; Store.farm(f => watered = FarmEconomy.waterPlot(f, i, now));
+      if (!watered) return;
+      if (bed) {
+        const p = farm.plots[i];
+        updatePlot(bed, p, FarmEconomy.cropState(p, now));
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          bed.insertAdjacentHTML('beforeend', FarmArt.watering);
+          const scene = bed.querySelector('.watering-scene');
+          App.after(() => scene.remove(), 1200);
+        }
+      }
+      FarmBusiness.mount(); renderCare();
+      Sound.sfx('drink'); Sound.speak('Water the plant!', { now: false, dedupe: true });
+      return;
+    }
     let harvest; Store.farm(f => harvest = FarmEconomy.harvest(f, i));
     if (!harvest) return;
     FarmBusiness.mount();
@@ -316,12 +367,12 @@ const Pets = (() => {
     const f = Store.farm();
     FarmEconomy.ensure(f);
     document.getElementById('shop-coins').textContent = f.coins;
-    document.getElementById('shop-tabs').innerHTML = [['animal', '🐣', '动物'], ['seed', '🌱', '种子'], ['supply', '🥣💧', '补给']].map(([kind, icon, label]) => `<button data-kind="${kind}" aria-label="${label}" aria-pressed="${kind === shopKind}" class="${kind === shopKind ? 'active' : ''}"><span class="action-picture" aria-hidden="true">${icon}</span><small>${label}</small></button>`).join('');
+    document.getElementById('shop-tabs').innerHTML = [['animal', '🐥', '动物'], ['seed', '🌱', '种子'], ['supply', '🥣💧', '补给']].map(([kind, icon, label]) => `<button data-kind="${kind}" aria-label="${label}" aria-pressed="${kind === shopKind}" class="${kind === shopKind ? 'active' : ''}"><span class="action-picture" aria-hidden="true">${icon}</span><small>${label}</small></button>`).join('');
     document.querySelectorAll('[data-kind]').forEach(btn => btn.onclick = () => { shopKind = btn.dataset.kind; renderShop(); });
     document.getElementById('shop-grid').innerHTML = SHOP.filter(item => item.kind === shopKind).map(item => {
       const miss = missingLetters(item), capacity = item.kind === 'animal' ? FarmEconomy.animalCapacity(f, item.id) : null;
-      const label = item.name.split(' ').slice(item.kind === 'seed' ? 2 : 1).join(' ');
-      return `<button class="shop-card-v2 ${capacity?.full ? 'is-full' : ''}" data-item="${item.id}" aria-disabled="${!!capacity?.full}" aria-label="${esc(label)}，${item.price} 金币${capacity ? '，已养 ' + capacity.count + ' 只，最多 ' + capacity.limit + ' 只，' + (capacity.full ? '小家住满了' : '还有 ' + capacity.remaining + ' 个名额') : ''}"><div class="shop-art">${shopArt(item)}</div><span>${esc(label)}</span><div class="shop-price"><span class="coin-icon" aria-label="金币">●</span> ${item.price}</div>${capacity ? `<div class="animal-capacity" aria-label="还可养 ${capacity.remaining} 只"><span class="capacity-slots" aria-hidden="true">${Array.from({length:capacity.limit},(_,i)=>`<i class="${i<capacity.count?'occupied':''}">${i<capacity.count?'🐾':'○'}</i>`).join('')}</span><span class="shop-owned">🏡 ${capacity.count} / ${capacity.limit}</span></div>` : ''}<div class="shop-badges"><span aria-label="${capacity?.full ? '小家住满了' : miss.length ? '需要先学字母' : '听单词，拼写购买'}">${capacity?.full ? '🏡 ✓' : miss.length ? '🔒 ⭐' : '🔊 → 🧩'}</span>${capacity?.full ? '<small>住满啦</small>' : ''}</div></button>`;
+      const label = shopName(item);
+      return `<button class="shop-card-v2 ${capacity?.full ? 'is-full' : ''}" data-item="${item.id}" aria-disabled="${!!capacity?.full}" aria-label="${esc(label)}，${shopPrice(item)} 金币${item.kind !== 'animal' ? '起，3 到 20 份' : ''}${capacity ? '，已养 ' + capacity.count + ' 只，最多 ' + capacity.limit + ' 只，' + (capacity.full ? '小家住满了' : '还有 ' + capacity.remaining + ' 个名额') : ''}"><div class="shop-art">${shopArt(item)}</div><span>${esc(label)}</span><div class="shop-price"><span class="coin-icon" aria-label="金币">●</span> ${shopPrice(item)}${item.kind !== 'animal' ? ' 起 · 3–20 份' : ''}</div>${capacity ? `<div class="animal-capacity" aria-label="还可养 ${capacity.remaining} 只"><span class="capacity-slots" aria-hidden="true">${Array.from({length:capacity.limit},(_,i)=>`<i class="${i<capacity.count?'occupied':''}">${i<capacity.count?'🐾':'○'}</i>`).join('')}</span><span class="shop-owned">🏡 ${capacity.count} / ${capacity.limit}</span></div>` : ''}<div class="shop-badges"><span aria-label="${capacity?.full ? '小家住满了' : miss.length ? '需要先学字母' : '听单词，拼写购买'}">${capacity?.full ? '🏡 ✓' : miss.length ? '🔒 ⭐' : '🔊 → 🧩'}</span>${capacity?.full ? '<small>住满啦</small>' : ''}</div></button>`;
     }).join('');
     document.querySelectorAll('[data-item]').forEach(btn => btn.onclick = () => openSpell(byId(btn.dataset.item)));
   }
@@ -375,7 +426,7 @@ const Pets = (() => {
   function openSpell(item) {
     const f = Store.farm(), miss = missingLetters(item), root = document.getElementById('overlay-root');
     if (item.kind === 'animal' && FarmEconomy.animalCapacity(f, item.id).full) { renderShop(); showAnimalLimit(item); return; }
-    if (f.coins < item.price) { App.toast(coinIcon + ' ' + f.coins + ' → ' + item.price + ' 🌱'); Sound.guide('金币还不够。去农场收获，再来看看吧。'); return; }
+    if (f.coins < shopPrice(item)) { App.toast(coinIcon + ' ' + f.coins + ' → ' + shopPrice(item) + ' 🌱'); Sound.guide('金币还不够。去农场收获，再来看看吧。'); return; }
 
     const token = ++spellToken, profile = Store.profileId;
     if (miss.length) {
@@ -385,14 +436,14 @@ const Pets = (() => {
       document.getElementById('spell-learn').focus();
       Sound.guide('先去找字母，拿到星星贴纸，再来带它回家。'); return;
     }
-    let pos = 0, mistakes = 0;
     const needed = [...new Set(item.word)];
     const extras = ABC.helpers.shuffle(ABC.letters.map(it => it.L).filter(L => !needed.includes(L) && Store.mastered(L))).slice(0, 2);
     const letters = ABC.helpers.shuffle([...needed, ...extras]);
-    root.innerHTML = `<div class="farm-modal-backdrop"><section class="farm-dialog spelling-dialog" role="dialog" aria-modal="true" aria-labelledby="spell-title"><header class="spell-heading"><h2 id="spell-title">拼一拼</h2><span class="shop-price"><span class="coin-icon" aria-label="金币">●</span> ${item.price}</span><button class="icon-button" id="spell-close" aria-label="取消购买，回商店">✕</button></header><div class="spell-art">${shopArt(item)}</div><div class="spell-slots" aria-label="拼写区域">${[...item.word].map((_, i) => `<span class="sp-slot ${i === 0 ? 'current' : ''}" aria-label="第 ${i + 1} 个字母，空白"></span>`).join('')}</div><div class="spell-word-card" hidden tabindex="-1"><strong lang="en"></strong><small>记住字母的顺序</small></div><div class="spell-tools"><button class="picture-action" id="spell-say" aria-label="听单词"><span>${Sound.muted ? '🔇' : '🔊'}</span><small>听一听</small></button><button class="picture-action" id="spell-hint" aria-label="看整词，记住拼写"><span>💡</span><small>帮帮我</small></button></div><div class="spell-tray">${letters.map(ch => `<button class="sp-tile" data-ch="${ch}" aria-label="字母 ${ch}">${ch}</button>`).join('')}</div><div id="spell-feedback" class="picture-cue" role="status" aria-label="听单词，再点字母拼写">👂 <i>→</i> 👆 <i>→</i> 🧩</div></section></div>`;
+    root.innerHTML = `<div class="farm-modal-backdrop"><section class="farm-dialog spelling-dialog" role="dialog" aria-modal="true" aria-labelledby="spell-title"><header class="spell-heading"><h2 id="spell-title">拼一拼</h2><span class="shop-price"><span class="coin-icon" aria-label="金币">●</span> ${shopPrice(item)}${item.kind !== 'animal' ? ' 起' : ''}</span><button class="icon-button" id="spell-close" aria-label="取消购买，回商店">✕</button></header><div class="spell-art">${shopArt(item)}</div><div class="spell-slots" aria-label="拼写区域">${[...item.word].map((_, i) => `<span class="sp-slot ${i === 0 ? 'current' : ''}" aria-label="第 ${i + 1} 个字母，空白"></span>`).join('')}</div><div class="spell-word-card" hidden tabindex="-1"><strong lang="en"></strong><small>记住字母的顺序</small></div><div class="spell-tools"><button class="picture-action" id="spell-say" aria-label="听单词"><span>${Sound.muted ? '🔇' : '🔊'}</span><small>听一听</small></button><button class="picture-action" id="spell-hint" aria-label="看整词，记住拼写"><span>💡</span><small>帮帮我</small></button><button class="picture-action" id="spell-erase" aria-label="删除最后一个字母"><span>⌫</span><small>改一改</small></button></div><div class="spell-tray">${letters.map(ch => `<button class="sp-tile" data-ch="${ch}" aria-label="字母 ${ch}">${ch}</button>`).join('')}</div><div id="spell-feedback" class="picture-cue" role="status" aria-label="听单词，再点字母拼写">👂 <i>→</i> 👆 <i>→</i> 🧩</div></section></div>`;
     const dialog = root.querySelector('.farm-dialog');
-    const slots = dialog.querySelectorAll('.sp-slot');
     const slotsRow = dialog.querySelector('.spell-slots');
+    const erase = dialog.querySelector('#spell-erase');
+    const spelling = GameUI.spellingInput(item.word, slotsRow, erase);
     const tiles = dialog.querySelectorAll('[data-ch]');
     const card = dialog.querySelector('.spell-word-card');
     const cardWord = card.querySelector('strong');
@@ -408,75 +459,57 @@ const Pets = (() => {
     };
     function disableInput(disabled) {
       say.disabled = hint.disabled = disabled;
+      erase.disabled = disabled || !spelling.answer;
       tiles.forEach(tile => { tile.disabled = disabled; });
     }
-    function showWordCard() {
-      if (!current() || !card.hidden || pos >= item.word.length) return;
+    function showWordCard(incorrect = false) {
+      if (!current() || !card.hidden || spelling.solved) return;
       disableInput(true);
-      slotsRow.hidden = true;
+      slotsRow.hidden = !incorrect;
       cardWord.textContent = item.word;
+      card.querySelector('small').textContent = incorrect ? '正确拼写' : '记住字母的顺序';
       card.hidden = false;
       card.focus();
-      feedback('👀 → 👂', '看整词，听一遍，记住字母的顺序');
-
-      const shownAt = performance.now();
-      const studyTime = 2200 + 250 * item.word.length;
-      let restarted = false;
-      function startOver() {
-        if (!current() || restarted) return;
-        restarted = true;
-        clearTimeout(speechDeadline);
-        pos = mistakes = 0;
-        slots.forEach((slot, i) => {
-          slot.textContent = '';
-          slot.classList.remove('filled');
-          slot.classList.toggle('current', i === 0);
-          slot.setAttribute('aria-label', '第 ' + (i + 1) + ' 个字母，空白');
-        });
-        tiles.forEach(tile => tile.classList.remove('spell-retry'));
+      if (incorrect) feedback('拼错啦，看看正确拼写', '拼错了，正确拼写是 ' + item.word);
+      else feedback('👀 → 👂', '看整词，听一遍，记住字母的顺序');
+      spelling.readHint(() => current() && !card.hidden, () => {
+        spelling.reset();
         const restoreFocus = document.activeElement === card;
         card.hidden = true;
         cardWord.textContent = '';
         slotsRow.hidden = false;
         disableInput(false);
         feedback('↻ 从头再拼', '从第一个字母重新拼');
-        if (restoreFocus) hint.focus();
-      }
-      // The spelling controls must recover even if the speech engine never calls back.
-      const speechDeadline = App.after(() => {
-        if (!current() || restarted) return;
-        Sound.stop();
-        startOver();
-      }, 7000);
-      Sound.speak(word, { once: true, onDone: () => {
-        App.after(startOver, Math.max(0, studyTime - (performance.now() - shownAt)));
-      } });
+        if (restoreFocus) (incorrect ? tiles[0] : hint).focus();
+      });
     }
-    hint.onclick = showWordCard;
+    erase.onclick = () => {
+      if (!current() || !card.hidden || spelling.solved) return;
+      spelling.erase(); feedback('👆 🔤', '已删除最后一个字母，继续拼写');
+    };
+    hint.onclick = () => showWordCard();
     say.onclick = () => {
       if (Sound.muted) document.getElementById('btn-mute').click();
       say.querySelector('span').textContent = '🔊';
       Sound.speak(word);
     };
     say.focus();
-    Sound.guide('听一听，按顺序点字母，拼出它的名字。');
+    Sound.guide('听一听，点字母拼出它的名字，填满就知道拼对了没有。');
     Sound.speak(word, { now: false });
     tiles.forEach(btn => btn.onclick = () => {
-      if (!current() || !card.hidden || pos >= item.word.length) return;
-      if (btn.dataset.ch !== item.word[pos]) {
-        if (++mistakes === 3) { showWordCard(); return; }
-        btn.classList.remove('spell-retry'); void btn.offsetWidth; btn.classList.add('spell-retry');
-        feedback('👂 🔊 ↻', '再听一听，再试一次');
-        Sound.speak(word, { now: false, dedupe: true });
-        return;
-      }
-      slots[pos].className = 'sp-slot filled';
-      slots[pos].textContent = btn.dataset.ch; slots[pos].setAttribute('aria-label', '第 ' + (pos + 1) + ' 个字母 ' + btn.dataset.ch);
-      Sound.speak(btn.dataset.ch, { now: false }); pos++;
-      if (pos < item.word.length) { slots[pos].classList.add('current'); feedback('👍 👆', '拼对了，继续试试下一个字母'); }
+      if (!current() || !card.hidden || spelling.solved) return;
+      const result = spelling.add(btn.dataset.ch);
+      if (result === 'incorrect') { Sound.sfx('wrong'); showWordCard(true); return; }
+      Sound.speak(btn.dataset.ch, { now: false });
+      if (result === 'incomplete') feedback('👆 🔤', '继续拼写，填满后自动检查');
       else {
         feedback('🎉 ✓', '拼好了');
         disableInput(true);
+        if (item.kind !== 'animal') {
+          Sound.speak(word);
+          chooseQuantity(item, token, profile);
+          return;
+        }
         // This can be cancelled by closing the dialog, changing screen or switching profile.
         Sound.speak(word, { now: false, onDone: () => {
           if (current()) purchase(item);
@@ -484,29 +517,62 @@ const Pets = (() => {
       }
     });
   }
-  function purchase(item) {
+  function chooseQuantity(item, token, profile) {
+    const { MIN_SUPPLY: min, MAX_SUPPLY: max } = FarmEconomy;
+    const name = shopName(item);
+    const root = document.getElementById('overlay-root');
+    root.innerHTML = `<div class="farm-modal-backdrop"><section class="farm-dialog supply-dialog" role="dialog" aria-modal="true" aria-labelledby="supply-title">
+      <header class="spell-heading"><h2 id="supply-title">买多少${name}？</h2><button class="icon-button" id="spell-close" aria-label="取消购买">✕</button></header>
+      <label class="supply-count" for="supply-quantity"><span aria-hidden="true">${item.emoji}</span> <output id="supply-count" for="supply-quantity"></output></label>
+      <input id="supply-quantity" type="range" min="${min}" max="${max}" step="1" value="${min}" aria-label="${name}购买数量">
+      <div class="supply-limits" aria-hidden="true"><span>${min} 份</span><span>${max} 份</span></div>
+      <p id="supply-total" role="status"></p><button class="farm-primary" id="supply-buy">确认购买</button>
+    </section></div>`;
+    const slider = root.querySelector('#supply-quantity'), buy = root.querySelector('#supply-buy');
+    const count = root.querySelector('#supply-count'), total = root.querySelector('#supply-total');
+    function updateQuote() {
+      const qty = slider.valueAsNumber, price = shopPrice(item, qty);
+      const coins = Store.farm().coins;
+      count.value = qty + ' 份';
+      slider.setAttribute('aria-valuetext', count.value);
+      total.textContent = '合计 ' + price + ' 金币 · ' + (price > coins ? '还差 ' + (price - coins) + ' 金币' : '现有 ' + coins + ' 金币');
+      buy.disabled = price === null || price > coins;
+    }
+    slider.oninput = updateQuote;
+    root.querySelector('#spell-close').onclick = closeSpell;
+    buy.onclick = () => {
+      if (!slider.isConnected || token !== spellToken || profile !== Store.profileId || buy.disabled) return;
+      if (purchase(item, slider.valueAsNumber) === false && slider.isConnected) updateQuote();
+    };
+    updateQuote();
+    slider.focus();
+  }
+  function purchase(item, quantity) {
     const f = Store.farm();
-    if (f.coins < item.price || missingLetters(item).length) { closeSpell(); return; }
+    if (missingLetters(item).length || (item.kind === 'animal' && f.coins < item.price)) { closeSpell(); return; }
     const plot = pendingPlot !== null && pendingPlot < f.plots.length && !f.plots[pendingPlot] ? pendingPlot : null;
     let purchased = false;
     Store.farm(g => {
-      if (g.coins < item.price) return;
-      if (item.kind === 'animal') {
-        const animal = FarmEconomy.addAnimal(g, item.id);
-        if (!animal) return;
-        selected = animal.uid; curZone = ZONE_OF[item.id]; focusOnReturn = animal.uid;
-      } else if (item.kind === 'seed') {
-        const business = FarmEconomy.ensure(g);
-        business.seeds[item.crop] = (business.seeds[item.crop] || 0) + 1;
-        if (plot !== null) FarmEconomy.plant(g, plot, item.crop);
-        curZone = 'field'; focusOnReturn = 'field';
+      if (item.kind !== 'animal') {
+        purchased = FarmEconomy.buySupply(g, item.crop || item.id, quantity);
+        if (purchased && item.kind === 'seed') {
+          if (plot !== null) FarmEconomy.plant(g, plot, item.crop);
+          curZone = 'field'; focusOnReturn = 'field';
+        }
+        return;
       }
-      else { g.food += item.gives.food || 0; g.water += item.gives.water || 0; }
+      if (g.coins < item.price) return;
+      const animal = FarmEconomy.addAnimal(g, item.id);
+      if (!animal) return;
+      selected = animal.uid; curZone = ZONE_OF[item.id]; focusOnReturn = animal.uid;
       g.coins -= item.price; purchased = true;
     });
-    if (!purchased) { closeSpell(); renderShop(); if (item.kind === 'animal') showAnimalLimit(item); return; }
+    if (!purchased) {
+      if (item.kind !== 'animal') return false;
+      closeSpell(); renderShop(); if (item.kind === 'animal') showAnimalLimit(item); return;
+    }
     pendingPlot = null; spellToken++;
-    document.getElementById('overlay-root').innerHTML = `<div class="farm-modal-backdrop"><section class="farm-dialog" role="dialog" aria-modal="true" aria-label="购买成功"><span class="dialog-symbol">🎉 ${item.emoji}</span><h2>${item.word}</h2><div class="picture-cue" aria-label="带回农场">${item.emoji} <i>→</i> 🏡</div><button class="farm-primary picture-action" id="purchase-home" aria-label="回农场看看"><span>🏡</span><small>回家</small></button><button class="farm-plain" id="spell-close" aria-label="继续逛商店">🧺 再逛逛</button></section></div>`;
+    document.getElementById('overlay-root').innerHTML = `<div class="farm-modal-backdrop"><section class="farm-dialog" role="dialog" aria-modal="true" aria-label="购买成功"><span class="dialog-symbol">🎉 ${item.emoji}</span><h2>${item.word}</h2>${item.kind !== 'animal' ? `<p>已买入 ${quantity} 份${shopName(item)}，花费 ${shopPrice(item, quantity)} 金币</p>` : ''}<div class="picture-cue" aria-label="带回农场">${item.emoji} <i>→</i> 🏡</div><button class="farm-primary picture-action" id="purchase-home" aria-label="回农场看看"><span>🏡</span><small>回家</small></button><button class="farm-plain" id="spell-close" aria-label="继续逛商店">🧺 再逛逛</button></section></div>`;
     document.getElementById('purchase-home').onclick = () => App.show('farm');
     document.getElementById('spell-close').onclick = closeSpell;
     document.getElementById('purchase-home').focus();
@@ -517,7 +583,7 @@ const Pets = (() => {
     if (!dialog) return;
     if (e.key === 'Escape') closeSpell();
     if (e.key === 'Tab') {
-      const buttons = [...dialog.querySelectorAll('button:not(:disabled)')], first = buttons[0], last = buttons[buttons.length - 1];
+      const buttons = [...dialog.querySelectorAll('button:not(:disabled), input[type="range"]')], first = buttons[0], last = buttons[buttons.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }

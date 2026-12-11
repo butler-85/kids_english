@@ -7,6 +7,40 @@ vm.runInContext(fs.readFileSync('js/games/farmEconomy.js', 'utf8') + ';globalThi
 const E = context.E;
 const fresh = () => ({ coins: 50, animals: [], care: {}, food: 0, water: 0, hearts: 0, fruit: {}, plots: Array(6).fill(null) });
 const careTime = (day, hour = 12, minute = 0) => new Date(2026, 10, day, hour, minute).getTime();
+test('seed batches use the crop price and add only that seed to existing stock', () => {
+  for (const crop of ['nut', 'bean', 'corn']) {
+    for (const qty of [3, 11, 20]) {
+      const f = fresh();
+      E.ensure(f).seeds = { nut: 4, bean: 2, corn: 0 };
+      const snapshot = structuredClone(f.business.seeds);
+      const price = E.ITEMS[crop].seed * qty;
+      f.coins = price - 1;
+      assert.equal(E.buySupply(f, crop, qty), false);
+      assert.deepEqual(f.business.seeds, snapshot);
+      f.coins = price;
+      assert.equal(E.buySupply(f, crop, qty), true);
+      assert.deepEqual(f.business.seeds, { ...snapshot, [crop]: snapshot[crop] + qty });
+      assert.equal(f.coins, 0);
+    }
+    for (const qty of [0, 2, 21, 5.5]) assert.equal(E.buySupply(fresh(), crop, qty), false);
+  }
+});
+test('supplies use whole-coin quotes and validate the entire batch before charging', () => {
+  for (const [kind, basePrice] of [['food', 3], ['water', 2]]) {
+    for (let qty = 3; qty <= 20; qty++) {
+      const f = fresh(), cost = Math.ceil(qty * basePrice / 3);
+      f.coins = cost - 1;
+      assert.equal(E.buySupply(f, kind, qty), false);
+      assert.deepEqual([f.coins, f[kind]], [cost - 1, 0]);
+      f.coins = cost;
+      assert.equal(E.buySupply(f, kind, qty), true);
+      assert.deepEqual([f.coins, f[kind]], [0, qty]);
+    }
+    const f = fresh();
+    for (const qty of [undefined, 2, 21, 3.5, NaN]) assert.equal(E.buySupply(f, kind, qty), false);
+    assert.deepEqual(f, fresh());
+  }
+});
 test('starter gift is granted exactly once and preserves existing animals and crops', () => {
   const f = fresh(); E.start(f, 1000); E.start(f, 2000);
   assert.equal(f.animals.length, 1); assert.equal(f.food, 3); assert.equal(f.business.seeds.nut, 3);
@@ -58,28 +92,56 @@ test('orders consume the requested stock exactly once, award coins/XP and issue 
   assert.equal(order.coins, 8); assert.equal(f.fruit.nut, 1); assert.equal(f.coins, 58); assert.equal(f.business.xp, 8);
   assert.equal(E.deliver(f, id), false); assert.equal(f.business.stats.delivered, 1);
 });
-test('daily production stays on the ground until picked up, with offline caps and no repeat pickup', () => {
-  let f = fresh(); E.start(f, careTime(1));
-  f.care['starter-chick'].growth = 5; E.syncProducers(f, careTime(1, 23, 59));
-  assert.equal(E.pickUpProduct(f, 'egg', careTime(1, 23, 59)), false);
-  E.syncProducers(f, careTime(2, 0));
-  assert.equal(E.groundStock(f).egg, 1);
-  assert.equal(E.stock(f, 'egg'), 0);
-  assert.equal(f.business.xp, 0);
-  const saved = JSON.stringify(f);
-  f = JSON.parse(saved); E.syncProducers(f, careTime(2));
-  assert.equal(JSON.stringify(f), saved);
-  assert.equal(E.pickUpProduct(f, 'egg', careTime(2)).count, 1);
-  assert.equal(E.pickUpProduct(f, 'egg', careTime(2)), false);
-  assert.equal(E.stock(f, 'egg'), 1);
-  assert.equal(f.business.xp, 1);
-  E.syncProducers(f, careTime(10));
+test('each cared-for adult produces once on that local day; excess drops survive sale and reload', () => {
+  let f = fresh(); E.start(f, careTime(1)); f.food = f.water = 10;
+  const uid = 'starter-chick';
+  f.care[uid].growth = 5;
+  for (const day of [1, 2, 8, 10, 12]) {
+    E.careAnimal(f, uid, 'water', careTime(day));
+    const previous = E.groundDrops(f).length + (f.business.production[uid]?.pending || 0);
+    E.careAnimal(f, uid, 'food', careTime(day));
+    assert.equal(E.careAnimal(f, uid, 'food', careTime(day)), null);
+    f = JSON.parse(JSON.stringify(f)); E.start(f, careTime(day));
+    assert.equal(E.groundDrops(f).length + f.business.production[uid].pending, previous + 1);
+  }
+  E.syncProducers(f, careTime(20));
   assert.equal(E.groundStock(f).egg, 3);
-  E.sellAnimal(f, 'starter-chick', careTime(10));
+  assert.equal(f.business.production[uid].pending, 2);
+  E.pickUpProduct(f, 'egg', careTime(20));
+  assert.equal(E.groundStock(f).egg, 3);
+  E.sellAnimal(f, uid, careTime(20));
+  for (let n = 0; n < 4; n++) assert.ok(E.pickUpProduct(f, 'egg', careTime(21)));
+  assert.equal(E.pickUpProduct(f, 'egg', careTime(21)), false);
+  assert.equal(E.stock(f, 'egg'), 5);
+});
+test('only grown shells start a pearl clock, and previously earned fish pearls survive the switch', () => {
+  let f = fresh();
+  const fish = E.addAnimal(f, 'fish', careTime(1)), shell = E.addAnimal(f, 'shell', careTime(1));
+  f.care[fish.uid].growth = E.GROW_MAX;
+  f.business.production[fish.uid] = { readyAt: careTime(1) };
+  f.business.groundProducts = { [fish.uid]: { item: 'pearl', count: 1 } };
+  f.business.products.pearl = 2;
+  E.start(f, careTime(7));
+  assert.equal(E.production(f, fish.uid), null);
+  assert.equal(E.groundStock(f).pearl, 1);
+  assert.equal(E.stock(f, 'pearl'), 2);
+  assert.ok(E.pickUpProduct(f, 'pearl', careTime(7)));
+  for (const day of [7, 9, 10]) {
+    E.careAnimal(f, shell.uid, 'food', careTime(day));
+    E.careAnimal(f, shell.uid, 'water', careTime(day));
+    assert.equal(E.adult(f, shell), day === 10);
+    assert.equal(E.groundStock(f).pearl || 0, day === 10 ? 1 : 0);
+  }
   f = JSON.parse(JSON.stringify(f));
-  for (let i = 0; i < 3; i++) assert.equal(E.pickUpProduct(f, 'egg', careTime(11)).count, 1, 'individual drops outlive the animal');
-  assert.equal(E.pickUpProduct(f, 'egg', careTime(12)), false);
-  assert.equal(E.stock(f, 'egg'), 4);
+  E.syncProducers(f, careTime(11, 0));
+  const [drop] = E.groundDrops(f);
+  assert.equal(drop.uid, shell.uid);
+  assert.equal(E.production(f, shell.uid).count, 1);
+  assert.ok(E.pickUpProduct(f, 'pearl', careTime(11), drop.id));
+  assert.equal(E.stock(f, 'pearl'), 4);
+  E.syncProducers(f, careTime(19));
+  assert.equal(E.groundStock(f).pearl || 0, 0);
+  assert.ok(E.groundDrops(f).every(d => d.uid === shell.uid));
 });
 test('legacy piles split without loss and a picked unit cannot collect another unit or reuse its identity', () => {
   let f = fresh();
@@ -106,7 +168,7 @@ test('legacy piles split without loss and a picked unit cannot collect another u
   E.groundDrops(f);
   assert.equal(JSON.stringify(E.groundDrops(f)), afterReload, 'reading and reloading do not redistribute or duplicate drops');
   const hen = E.addAnimal(f, 'chick', careTime(1)); f.care[hen.uid].growth = 5;
-  E.syncProducers(f, careTime(1)); E.syncProducers(f, careTime(2));
+  f.food = f.water = 1; E.careAnimal(f, hen.uid, 'food', careTime(2)); E.careAnimal(f, hen.uid, 'water', careTime(2));
   const freshDrop = E.groundDrops(f).find(d => d.uid === hen.uid);
   assert.equal(freshDrop.slot, target.slot, 'new production can use the freed location');
   assert.notEqual(freshDrop.id, target.id, 'a stale tap cannot collect replacement production');
@@ -115,7 +177,7 @@ test('legacy piles split without loss and a picked unit cannot collect another u
   assert.equal(E.groundDrops(f).length, 0);
   assert.equal(E.stock(f, 'egg'), 6);
   for (const item of ['honey','pearl','milk','wool']) assert.equal(E.stock(f, item), 2);
-  assert.equal(f.business.xp, 14);
+  assert.equal(f.business.xp, 16);
 });
 
 test('repeat adoption gives each animal a unique id, stable number and independent care, even in the same millisecond', () => {
@@ -147,19 +209,19 @@ test('upgrading legacy companions preserves care, stored products and output fro
   assert.equal(E.groundStock(f).egg, 3, 'legacy elapsed intervals convert once using the old upgraded speed');
   assert.equal(E.stock(f, 'egg'), 2);
   E.syncProducers(f, careTime(7));
-  assert.equal(E.groundStock(f).egg, 5, 'the upgraded ground limit is still five per animal');
+  assert.equal(E.groundStock(f).egg, 3, 'time alone cannot generate more drops');
 });
 
 test('each species has six current residents; rejected adoptions never change the farm', () => {
   const f = fresh();
-  for (const type of ['chick', 'bee', 'cat', 'dog', 'fish']) {
+  for (const type of Object.keys(E.ANIMAL_LIMITS)) {
     for (let i = 0; i < 6; i++) assert.ok(E.addAnimal(f, type, 1000));
     assert.equal(E.animalCapacity(f, type).remaining, 0);
     const saved = JSON.stringify(f);
     assert.equal(E.addAnimal(f, type, 1000), null);
     assert.equal(JSON.stringify(f), saved, 'no charge, care reset or serial advancement');
   }
-  assert.equal(f.animals.length, 30, 'species have independent limits');
+  assert.equal(f.animals.length, 48, 'species have independent limits');
 });
 
 test('sold animals and their historical serial numbers do not consume current capacity', () => {
@@ -197,11 +259,13 @@ test('same-species companions mature and produce independently across reload and
   f.care[a.uid].growth = 5; E.syncProducers(f, careTime(1));
   assert.equal(E.production(f, b.uid), null);
   f.care[b.uid].growth = 5; E.syncProducers(f, careTime(2));
+  f.food = f.water = 8; E.careAnimal(f, a.uid, 'food', careTime(2)); E.careAnimal(f, a.uid, 'water', careTime(2));
   const restored = JSON.parse(JSON.stringify(f)); E.start(restored, careTime(2));
   assert.equal(E.production(restored, a.uid).count, 1);
   assert.equal(E.production(restored, b.uid).count, 0);
   assert.equal(E.pickUpProduct(restored, 'honey', careTime(2)).count, 1);
   assert.equal(E.pickUpProduct(restored, 'honey', careTime(2)), false);
+  for (const animal of [a,b]) for (const kind of ['water','food']) E.careAnimal(restored, animal.uid, kind, careTime(3));
   assert.equal(E.pickUpProduct(restored, 'honey', careTime(3)).count, 1);
   assert.equal(E.groundStock(restored).honey, 1);
   assert.equal(E.pickUpProduct(restored, 'honey', careTime(3)).count, 1);
@@ -286,7 +350,7 @@ test('adult prices are fixed by species and animal products pay the posted unit 
   }
 });
 
-test('cow and sheep mature in five care days and produce one item every three adult care days', () => {
+test('cow and sheep mature in five care days and produce one item per complete adult care day', () => {
   const date = day => new Date(2026, 10, day, 12).getTime();
   let f = fresh();
   E.start(f, date(1)); f.food = f.water = 50;
@@ -305,34 +369,23 @@ test('cow and sheep mature in five care days and produce one item every three ad
       assert.equal(f.care[animal.uid].growth, i + 1);
       assert.equal(E.adult(f, animal), i === 4);
     }
-    assert.equal(E.production(f, animal.uid, date(8)).careDays, 0);
-    assert.equal(E.production(f, animal.uid, date(29)).count, 0);
-    assert.ok(E.careAnimal(f, animal.uid, 'food', date(10)));
-    assert.equal(E.production(f, animal.uid, date(10)).careDays, 0);
-    care(animal, 11);
+    assert.equal(E.production(f, animal.uid).count, 1, 'maturity day counts');
+    E.careAnimal(f, animal.uid, 'food', date(10));
+    E.careAnimal(f, animal.uid, 'water', date(11));
+    assert.equal(E.production(f, animal.uid).count, 1, 'two different days cannot combine');
     care(animal, 14);
+    f = JSON.parse(JSON.stringify(f)); E.start(f, date(15));
+    assert.equal(E.production(f, animal.uid).count, 2);
+    const item = E.PRODUCERS[animal.type].item;
+    for (let i = 0; i < 2; i++) assert.equal(E.prepareLivestockProduct(f, animal.uid).count, 1);
     assert.equal(E.prepareLivestockProduct(f, animal.uid), false);
-    f = JSON.parse(JSON.stringify(f));
-    assert.equal(E.production(f, animal.uid, date(15)).careDays, 2);
-    care(animal, 15);
-    care(animal, 16);
-    assert.equal(E.production(f, animal.uid, date(16)).count, 1);
-    const result = E.prepareLivestockProduct(f, animal.uid);
-    assert.equal(result.item, animal.type === 'cow' ? 'milk' : 'wool');
-    assert.equal(result.count, 1);
-    assert.equal(E.stock(f, result.item), 0);
-    assert.equal(E.groundStock(f)[result.item], 1);
-    assert.equal(E.prepareLivestockProduct(f, animal.uid), false);
-    assert.equal(E.pickUpProduct(f, result.item, date(16)).count, 1);
-    assert.equal(E.stock(f, result.item), 1);
-    assert.equal(E.careAnimal(f, animal.uid, 'water', date(16)), null);
-    assert.equal(E.production(f, animal.uid, date(17)).careDays, 0);
-    care(animal, 17);
-    assert.equal(E.production(f, animal.uid, date(17)).careDays, 1);
+    assert.equal(E.groundStock(f)[item], 2);
+    E.careAnimal(f, animal.uid, 'water', date(15)); E.careAnimal(f, animal.uid, 'food', date(15));
+    assert.equal(E.production(f, animal.uid).count, 1);
   }
 });
 test('three complete care days grow the original species with either feeding order and exactly 100% net profit', () => {
-  for (const type of Object.keys(E.ANIMAL_PRICES).filter(type => E.growthDays(type) === E.GROW_DAYS)) for (let mix = 0; mix < 8; mix++) {
+  for (const type of Object.keys(E.ANIMAL_PRICES).filter(type => E.needsWater(type) && E.growthDays(type) === E.GROW_DAYS)) for (let mix = 0; mix < 8; mix++) {
     const f = fresh(); E.start(f, 0); f.food = f.water = 20;
     const a = E.addAnimal(f, type, 0);
     for (let i = 0; i < 3; i++) {
@@ -405,4 +458,31 @@ test('rejected care costs nothing and legacy investments remain explicitly estim
   f.food = 1; E.careAnimal(f, a.uid, 'food');
   assert.equal(E.animalQuote(f, a.uid).growCostThirds, q.growCostThirds + 3);
   assert.equal(E.animalQuote(f, a.uid).estimated, true);
+});
+
+test('fish grow with food alone, including an already-fed fish in a pre-upgrade save', () => {
+  const f = fresh(), a = E.addAnimal(f, 'fish', careTime(1));
+  f.care[a.uid].dailyCare = { day: E.careDay(careTime(1)), food: true, water: false, grew: false };
+  E.start(f, careTime(1)); E.start(f, careTime(1));
+  assert.equal(f.care[a.uid].growth, 5 / 3);
+  f.water = 0;
+  for (const day of [2, 4]) {
+    assert.equal(E.careAnimal(f, a.uid, 'water', careTime(day)), null);
+    assert.equal(E.careAnimal(f, a.uid, 'food', careTime(day)).grew, true);
+    assert.equal(E.careAnimal(f, a.uid, 'food', careTime(day)), null);
+  }
+  assert.equal(f.water, 0); assert.equal(E.adult(f, a), true);
+  assert.equal(E.production(f, a.uid), null);
+});
+
+test('the old cattle cycle retains ready milk and cannot reissue milk collected earlier today', () => {
+  for (const [oldCount, expected] of [[0, 0], [1, 1], [3, 1]]) {
+    const f = fresh(), now = careTime(4), cow = E.addAnimal(f, 'cow', now);
+    const day = E.careDay(now);
+    f.care[cow.uid].growth = 5;
+    f.care[cow.uid].dailyCare = { day, food: true, water: true, grew: false };
+    f.business.production[cow.uid] = { lastCareDay: day, careDays: oldCount };
+    E.start(f, now); E.start(f, now);
+    assert.equal(E.production(f, cow.uid).count, expected);
+  }
 });

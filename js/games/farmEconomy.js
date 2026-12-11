@@ -2,10 +2,28 @@
 const FarmEconomy = (() => {
   const MINUTE = 60000;
   const DAY = 24 * 60 * MINUTE;
-  const ANIMAL_LIMITS = Object.freeze({ chick: 6, bee: 6, cat: 6, dog: 6, fish: 6, cow: 6, sheep: 6 });
-  const ANIMAL_PRICES = Object.freeze({ chick: 5, bee: 8, cat: 12, dog: 12, fish: 8, cow: 14, sheep: 12 });
-  const ADULT_SALE_PRICES = Object.freeze({ chick: 20, bee: 26, cat: 34, dog: 34, fish: 26, cow: 45, sheep: 41 });
+  const ANIMAL_LIMITS = Object.freeze({ chick: 6, bee: 6, cat: 6, dog: 6, fish: 6, shell: 6, cow: 6, sheep: 6 });
+  const ANIMAL_PRICES = Object.freeze({ chick: 5, bee: 8, cat: 12, dog: 12, fish: 8, shell: 8, cow: 14, sheep: 12 });
+  const ADULT_SALE_PRICES = Object.freeze({ chick: 20, bee: 26, cat: 34, dog: 34, fish: 26, shell: 26, cow: 45, sheep: 41 });
   const SUPPLIES = Object.freeze({ food: { price: 3, amount: 3 }, water: { price: 2, amount: 3 } });
+  const MIN_SUPPLY = 3, MAX_SUPPLY = 20;
+  function supplyPrice(kind, quantity) {
+    if (!Number.isInteger(quantity) || quantity < MIN_SUPPLY || quantity > MAX_SUPPLY) return null;
+    if (ITEMS[kind]?.seed) return ITEMS[kind].seed * quantity;
+    if (!Object.hasOwn(SUPPLIES, kind)) return null;
+    const { price, amount } = SUPPLIES[kind];
+    return Math.ceil(quantity * price / amount);
+  }
+  function buySupply(farm, kind, quantity) {
+    const price = supplyPrice(kind, quantity);
+    if (price === null || farm.coins < price) return false;
+    farm.coins -= price;
+    if (ITEMS[kind]?.seed) {
+      const seeds = ensure(farm).seeds;
+      seeds[kind] = (seeds[kind] || 0) + quantity;
+    } else farm[kind] += quantity;
+    return true;
+  }
   // Retain the saved 0..5 growth scale so existing adults and partial progress survive.
   const GROW_MAX = 5, GROW_DAYS = 3, AFFECTION_MAX = 5;
   const CROP_STAGES = ['种子', '发芽', '长叶', '开花', '成熟'];
@@ -35,11 +53,19 @@ const FarmEconomy = (() => {
   };
   const PRODUCERS = {
     chick: { item: 'egg', legacyMinutes: 3 }, hen: { item: 'egg', legacyMinutes: 3 },
-    bee: { item: 'honey', legacyMinutes: 5 }, fish: { item: 'pearl', legacyMinutes: 6 },
-    cow: { item: 'milk', days: 3, growDays: 5, action: 'milk', label: '挤牛奶' },
-    sheep: { item: 'wool', days: 3, growDays: 5, action: 'shear', label: '剪羊毛' },
+    bee: { item: 'honey', legacyMinutes: 5 }, shell: { item: 'pearl' },
+    cow: { item: 'milk', growDays: 5, action: 'milk', label: '挤牛奶' },
+    sheep: { item: 'wool', growDays: 5, action: 'shear', label: '剪羊毛' },
   };
   const growthDays = type => PRODUCERS[type]?.growDays || GROW_DAYS;
+  const needsWater = type => type !== 'fish';
+  function growFromCare(c, type, today) {
+    if (today.grew || !today.food || (needsWater(type) && !today.water)) return false;
+    const days = growthDays(type);
+    c.growth = Math.min(GROW_MAX, (Math.round(Math.max(0, c.growth) * days) + GROW_MAX) / days);
+    today.grew = true;
+    return true;
+  }
   const RECIPES = [
     { name: '松鼠的早餐', avatar: '🐿️', wants: { nut: 2 }, coins: 8, xp: 8 },
     { name: '兔子的野餐', avatar: '🐰', wants: { bean: 2 }, coins: 11, xp: 10 },
@@ -105,17 +131,26 @@ const FarmEconomy = (() => {
     }
     while (b.orders.length < 3) b.orders.push(nextOrder(f));
     identifyAnimals(f);
+    // A fish fed earlier today under the former two-action rule has already earned its growth.
+    for (const a of f.animals) {
+      const today = f.care[a.uid]?.dailyCare;
+      if (a.type === 'fish' && !adult(f, a) && today?.day === careDay(now)) growFromCare(f.care[a.uid], a.type, today);
+    }
     syncProducers(f, now);
   }
-  // Number the local calendar days in UTC so short or long daylight-saving days count once.
-  const productionDay = now => Date.parse(careDay(now) + 'T00:00:00Z') / DAY;
-  function producerNeedsSync(f, a, clock, day) {
-    const producer = PRODUCERS[a.type];
-    return producer && adult(f, a) && (!clock || (!producer.days && !(clock.lastDropDay >= day)));
+  function canProduce(f, a, clock, day) {
+    const care = f.care[a.uid]?.dailyCare;
+    return care?.day === day && care.food && care.water && (!clock.producedOn || clock.producedOn < day);
   }
+  const groundCapacity = b => b.upgrades.coop ? 5 : 3;
   function needsProductionSync(f, now = Date.now()) {
-    const day = productionDay(now), clocks = ensure(f).production;
-    return f.animals.some(a => producerNeedsSync(f, a, clocks[a.uid], day));
+    const day = careDay(now), b = ensure(f);
+    return f.animals.some(a => {
+      const producer = PRODUCERS[a.type], clock = b.production[a.uid];
+      if (!producer || !adult(f, a)) return false;
+      return clock?.pending === undefined || canProduce(f, a, clock, day) ||
+        (!producer.action && clock.pending > 0 && (b.groundProducts?.[a.uid]?.count || 0) < groundCapacity(b));
+    });
   }
   function appendGroundUnits(b, drop, count) {
     const used = new Set(Object.values(b.groundProducts || {}).filter(d => d.item === drop.item).flatMap(d => (d.units || []).map(u => u.slot)));
@@ -140,47 +175,54 @@ const FarmEconomy = (() => {
     appendGroundUnits(b, drop, count);
     drop.count += count;
   }
+  function migrateProduction(f, a, old, producer, now) {
+    const b = ensure(f), day = careDay(now);
+    const clock = { pending: 0, producedOn: null };
+    if (old?.careDays >= 3) clock.pending = 1; // A milking or shearing already earned.
+    if (producer.action && old?.lastCareDay === day && (old.careDays === 0 || old.careDays >= 3)) clock.producedOn = day;
+    const care = f.care[a.uid]?.dailyCare;
+    if (old?.lastDropDay === Date.parse(day + 'T00:00:00Z') / DAY && care?.day === day && care.food && care.water && !care.grew) clock.producedOn = day;
+    if (producer.legacyMinutes && Number.isFinite(old?.readyAt) && old.readyAt <= now) {
+      const interval = producer.legacyMinutes * MINUTE * (b.upgrades.coop ? .8 : 1);
+      const room = Math.max(0, groundCapacity(b) - (b.groundProducts?.[a.uid]?.count || 0));
+      clock.pending = Math.min(room, 1 + Math.floor((now - old.readyAt) / interval));
+    }
+    return clock;
+  }
   function syncProducers(f, now = Date.now()) {
-    const b = ensure(f);
+    const b = ensure(f), day = careDay(now);
     normalizeGroundProducts(b);
-    const day = productionDay(now), cap = b.upgrades.coop ? 5 : 3;
     for (const a of f.animals) {
-      const clock = b.production[a.uid];
-      if (!producerNeedsSync(f, a, clock, day)) continue;
       const producer = PRODUCERS[a.type];
-      if (producer.days) {
-        b.production[a.uid] = { careDays: 0 };
-        continue;
+      if (!producer || !adult(f, a)) continue;
+      let clock = b.production[a.uid];
+      if (clock?.pending === undefined) clock = b.production[a.uid] = migrateProduction(f, a, clock, producer, now);
+      if (canProduce(f, a, clock, day)) {
+        clock.pending++;
+        clock.producedOn = day;
       }
-      let elapsed = 0;
-      if (Number.isInteger(clock?.lastDropDay)) elapsed = day - clock.lastDropDay;
-      else if (Number.isFinite(clock?.readyAt) && now >= clock.readyAt) {
-        const oldInterval = producer.legacyMinutes * MINUTE * (b.upgrades.coop ? .8 : 1);
-        elapsed = 1 + Math.floor((now - clock.readyAt) / oldInterval);
+      if (!producer.action && clock.pending > 0) {
+        const room = groundCapacity(b) - (b.groundProducts?.[a.uid]?.count || 0);
+        const count = Math.min(room, clock.pending);
+        if (count > 0) { addGroundProduct(b, a.uid, producer.item, count); clock.pending -= count; }
       }
-      const space = cap - (b.groundProducts?.[a.uid]?.count || 0);
-      const count = Math.min(space, elapsed);
-      if (count > 0) addGroundProduct(b, a.uid, producer.item, count);
-      b.production[a.uid] = { lastDropDay: day };
     }
   }
   function production(f, uid) {
-    const a = f.animals.find(a => a.uid === uid), b = ensure(f), clock = b.production[uid];
+    const a = f.animals.find(a => a.uid === uid), b = ensure(f);
     const producer = PRODUCERS[a?.type];
-    if (!producer || !clock || !adult(f, a)) return null;
-    if (producer.days) {
-      return { item: producer.item, count: Number(clock.careDays >= producer.days), careDays: clock.careDays,
-        days: producer.days, action: producer.action, label: producer.label, cap: 1 };
-    }
-    return { item: producer.item, count: b.groundProducts?.[uid]?.count || 0 };
+    if (!producer || !adult(f, a)) return null;
+    const clock = b.production[uid];
+    return { item: producer.item, action: producer.action, label: producer.label,
+      count: producer.action ? clock?.pending || 0 : b.groundProducts?.[uid]?.count || 0 };
   }
   function prepareLivestockProduct(f, uid) {
     const p = production(f, uid);
     if (!p?.action || !p.count) return false;
     const b = ensure(f);
-    addGroundProduct(b, uid, p.item, p.count);
-    b.production[uid].careDays = 0;
-    return p;
+    addGroundProduct(b, uid, p.item, 1);
+    b.production[uid].pending--;
+    return { ...p, count: 1 };
   }
   function groundStock(f) {
     const counts = {};
@@ -204,6 +246,7 @@ const FarmEconomy = (() => {
       if (!drop.count) delete drops[uid];
       b.products[item] = (b.products[item] || 0) + 1;
       b.xp++;
+      syncProducers(f, now);
       return { item, count: 1, id: unit.id };
     }
     return false;
@@ -307,11 +350,11 @@ const FarmEconomy = (() => {
   }
   function careAnimal(f, uid, kind, now = Date.now()) {
     const a = f.animals.find(a => a.uid === uid);
-    if (!a || !['pet', 'food', 'water'].includes(kind)) return null;
+    if (!a || !['pet', 'food', 'water'].includes(kind) || (kind === 'water' && !needsWater(a.type))) return null;
     const c = f.care[uid] || { food: 3, water: 3, growth: GROW_MAX, ts: now };
     const today = dailyCare(f, uid, now);
     if (kind !== 'pet' && (today[kind] || !(f[kind] > 0))) return null;
-    const wasAdult = adult(f, a), b = ensure(f), producer = PRODUCERS[a.type];
+    const wasAdult = adult(f, a), b = ensure(f);
     let grew = false;
     f.care[uid] = c;
     if (kind === 'pet') c.affection = Math.min(AFFECTION_MAX, Math.max(0, c.affection || 0) + 1);
@@ -324,19 +367,7 @@ const FarmEconomy = (() => {
       }
       f[kind]--; c[kind] = 3; f.hearts++; b.xp++;
       today[kind] = true;
-      if (today.food && today.water) {
-        if (!wasAdult && !today.grew) {
-          const days = growthDays(a.type);
-          c.growth = Math.min(GROW_MAX, (Math.round(Math.max(0, c.growth) * days) + GROW_MAX) / days);
-          today.grew = grew = true;
-        } else if (wasAdult && producer?.days) {
-          const clock = b.production[uid] ||= { careDays: 0 };
-          if (!clock.lastCareDay || today.day > clock.lastCareDay) {
-            clock.careDays = Math.min(producer.days, clock.careDays + 1);
-            clock.lastCareDay = today.day;
-          }
-        }
-      }
+      if (!wasAdult) grew = growFromCare(c, a.type, today);
       c.dailyCare = today;
     }
     b.stats.cared = (b.stats.cared || 0) + 1;
@@ -346,9 +377,11 @@ const FarmEconomy = (() => {
   function sellAnimal(f, uid, now = Date.now()) {
     const quote = animalQuote(f, uid); if (!quote?.sellable) return null;
     syncProducers(f, now);
+    const b = ensure(f), pending = b.production[uid]?.pending;
+    if (pending > 0) addGroundProduct(b, uid, PRODUCERS[f.animals.find(a => a.uid === uid).type].item, pending);
     f.coins += quote.price; f.animals = f.animals.filter(a => a.uid !== uid);
     delete f.care[uid]; delete ensure(f).production[uid];
     return quote;
   }
-  return { ITEMS, PRODUCERS, MISSIONS, ANIMAL_LIMITS, ANIMAL_PRICES, SUPPLIES, GROW_MAX, GROW_DAYS, AFFECTION_MAX, CROP_STAGES, careDay, dailyCare, growthDays, animalCapacity, adult, animalQuote, careAnimal, sellAnimal, ensure, start, level, identifyAnimals, addAnimal, needsProductionSync, syncProducers, production, prepareLivestockProduct, groundStock, groundDrops, pickUpProduct, stock, ready, deliver, plant, cropState, cropWaterCost, waterPlot, harvest, upgradeInfo, upgrade, mission, claim, sell };
+  return { ITEMS, PRODUCERS, MISSIONS, ANIMAL_LIMITS, ANIMAL_PRICES, SUPPLIES, MIN_SUPPLY, MAX_SUPPLY, supplyPrice, buySupply, GROW_MAX, GROW_DAYS, AFFECTION_MAX, CROP_STAGES, careDay, dailyCare, growthDays, needsWater, animalCapacity, adult, animalQuote, careAnimal, sellAnimal, ensure, start, level, identifyAnimals, addAnimal, needsProductionSync, syncProducers, production, prepareLivestockProduct, groundStock, groundDrops, pickUpProduct, stock, ready, deliver, plant, cropState, cropWaterCost, waterPlot, harvest, upgradeInfo, upgrade, mission, claim, sell };
 })();

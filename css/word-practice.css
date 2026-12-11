@@ -69,7 +69,6 @@ body[data-screen="words"] .tb-btn { background: #e8eddd; box-shadow: none; }
 .word-spell-tools { display: flex; justify-content: center; gap: 16px; margin-top: 24px; }
 .word-spell-tools button { display: flex; align-items: center; gap: 10px; min-height: 52px; min-width: 80px; padding: 8px 17px; border: 1px solid #d7dcc4; border-radius: 15px; background: #f1efdc; font-size: 27px; color: #7b875d; }
 .word-spell-tools small { font-size: 13px; }
-.word-spell-tools .word-check { background: #dce9cc; border-color: #b5c89e; color: #5d7947; }
 .word-practice button:disabled { opacity: .5; cursor: default; }
 .word-study { display: grid; justify-items: center; gap: 14px; padding: 14px; border: 2px solid #d4be86; border-radius: 20px; background: #fff3d4; margin-bottom: 20px; }
 .word-study strong { font-size: 42px; color: #7d6740; letter-spacing: 5px; }

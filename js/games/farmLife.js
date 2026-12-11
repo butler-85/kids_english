@@ -57,13 +57,15 @@ const FarmLife = (() => {
         habitats: map?.habitats, homes: map?.homes, pond: root.dataset.habitat === 'pond' }, { memory });
       paint(); resume();
     }
+    const focusListeners = new AbortController();
+    cleanup.push(() => focusListeners.abort());
     buttons.forEach((b, uid) => {
       b.onpointerenter = e => { if (e.pointerType === 'mouse') world?.hold(uid, true); };
       b.onpointerleave = () => world?.hold(uid, false);
       b.onpointerdown = e => { world?.settle(uid); if(e.pointerType !== 'mouse') world?.hold(uid,true); };
       b.onpointerup = b.onpointercancel = () => world?.hold(uid,false);
-      b.onfocus = () => { if (b.matches(':focus-visible')) { world?.hold(uid, true); if (map) FarmMap.focusAnimal(uid); } };
-      b.onblur = () => world?.hold(uid, false);
+      b.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) { world?.hold(uid, true); if (map) FarmMap.focusAnimal(uid); } }, { signal: focusListeners.signal });
+      b.addEventListener('focusout', e => { if (!b.contains(e.relatedTarget)) world?.hold(uid, false); }, { signal: focusListeners.signal });
     });
     measure();
     const resize = new ResizeObserver(measure); resize.observe(root);

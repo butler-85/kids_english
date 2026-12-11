@@ -58,7 +58,7 @@ const { createServer } = require('./preview.cjs');
       assert.ok(Math.abs(stable.x - after.x) < 1 && Math.abs(stable.y - after.y) < 1, 'pointer approach holds the tap target');
       await page.evaluate(() => __spoken.length = 0);
       const scroll = await page.evaluate(() => scrollY);
-      await page.mouse.click(after.x + after.width / 2, after.y + after.height / 2);
+      await button.locator('[data-map-greet]').click();
       assert.equal(await page.evaluate(() => scrollY), scroll, 'touch stays on the animal instead of scrolling to the sidebar');
     }
     fs.mkdirSync('test-results', { recursive: true });
