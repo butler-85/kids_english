@@ -2,7 +2,19 @@
 const FarmBusiness = (() => {
   const E = FarmEconomy;
   const money = n => `<span class="coin-icon" aria-label="金币">●</span> ${n}`;
-  const itemRow = (f, order) => Object.entries(order.wants).map(([key, n]) => `<span class="order-item ${E.stock(f, key) >= n ? 'enough' : ''}" aria-label="${E.ITEMS[key].name}，已有 ${E.stock(f, key)}，需要 ${n}">${Array.from({ length: n }, (_, i) => `<i class="${i < E.stock(f, key) ? '' : 'item-missing'}" aria-hidden="true">${E.ITEMS[key].icon}</i>`).join('')}<small>${E.stock(f, key) >= n ? '✓' : '＋'}</small></span>`).join('');
+  function stockDisplay(f, key) {
+    const item = E.ITEMS[key];
+    if (item.seed) return { icon: item.icon, grades: '' };
+    const amounts = E.qualityStock(f, key);
+    const grades = Object.entries(amounts).filter(([, n]) => n).map(([q, n]) =>
+      `<b data-grade="${q}">${FarmArt.product(key, q)}${E.QUALITY[q]} ×${n}</b>`).join('');
+    return { icon: FarmArt.product(key, amounts.top ? 'top' : amounts.rare ? 'rare' : 'normal'),
+      grades: grades ? '<div class="product-grades">' + grades + '</div>' : '' };
+  }
+  function productNotice({ item, quality }, prefix) {
+    return `<span role="status" class="product-notice" data-grade="${quality}">${FarmArt.product(item, quality)} ${prefix}${E.QUALITY[quality]}${E.ITEMS[item].name}</span>`;
+  }
+  const itemRow = (f, order) => Object.entries(order.wants).map(([key, n]) => `<span class="order-item ${E.stock(f, key) >= n ? 'enough' : ''}" aria-label="${E.ITEMS[key].name}，已有 ${E.stock(f, key)}，需要 ${n}">${Array.from({ length: n }, (_, i) => `<i class="${i < E.stock(f, key) ? '' : 'item-missing'}" aria-hidden="true">${E.ITEMS[key].icon || FarmArt.product(key)}</i>`).join('')}<small>${E.stock(f, key) >= n ? '✓' : '＋'}</small></span>`).join('');
   const questPictures = { plant: '👆 🌱', care: '🥣 💧 🖐️', harvest: '🌽 → 🧺', order: '🧺 → 🐿️', expand: '🌱 ＋ 🌱' };
   function orderCard(f, order) {
     const can = E.ready(f, order);
@@ -55,7 +67,8 @@ const FarmBusiness = (() => {
     } else if (panel === 'inventory') {
       const items = Object.entries(E.ITEMS).map(([key, item]) => {
         const count = E.stock(f, key), total = count * item.price;
-        return `<article><span aria-hidden="true">${item.icon}</span><b>${item.name}</b><strong>× ${count}</strong>
+        const { icon, grades } = stockDisplay(f, key);
+        return `<article><span aria-hidden="true">${icon}</span><b>${item.name}</b><strong>× ${count}</strong>${grades}
           <small>${item.price} 金币／份</small>
           <button data-sell-stock="${key}" aria-label="卖出全部${item.name}，获得 ${total} 金币" ${count > 0 ? '' : 'disabled'}>卖出全部<br>${money(total)}</button>
         </article>`;
@@ -101,26 +114,25 @@ const FarmBusiness = (() => {
       const pearl = p?.count && E.groundDrops(f).find(drop => drop.uid === uid);
       const hint = !p ? '每天喂藻、添清水，照顾三天后长大' : pearl ? '池塘里有 ' + p.count + ' 颗' : '当天喂藻、添清水后产一颗';
       const locate = pearl ? `<button data-find-pearl="${pearl.id}">找珍珠</button>` : '';
-      return `<div class="animal-production shell-production"><span aria-hidden="true">${E.ITEMS.pearl.icon}</span><div><b>${p ? '珍珠' : '长大能产珍珠'}</b><small>${hint}</small></div>${locate}</div>`;
+      return `<div class="animal-production shell-production"><span aria-hidden="true">${FarmArt.product('pearl')}</span><div><b>${p ? '珍珠' : '长大能产珍珠'}</b><small>${hint}</small></div>${locate}</div>`;
     }
     if (!p) return '';
-    const item = E.ITEMS[p.item];
+    const item = E.ITEMS[p.item], icon = FarmArt.product(p.item);
     if (p.action) {
-      const progress = p.count ? '准备好啦' : '每天 1 份';
-      return `<div class="animal-production livestock-production"><span aria-hidden="true">${item.icon}</span><div><b>${p.count ? progress : item.name + ' · ' + progress}</b><small>${p.count ? '可收获 ' + p.count + ' 份' : '当天喂食、喂水后产出'}</small></div><button class="picture-action" data-collect="${uid}" aria-label="${p.label}" ${p.count ? '' : 'disabled'}>${p.label}</button></div>`;
+      const hint = p.count ? '可收获 ' + p.count + ' 份' : '当天喂食、喂水后产出 1 份';
+      return `<div class="animal-production livestock-production"><span aria-hidden="true">${icon}</span><div><b>${item.name}</b><small>${hint}</small></div><button class="picture-action" data-collect="${uid}" aria-label="${p.label}" ${p.count ? '' : 'disabled'}>${p.label}</button></div>`;
     }
-    return `<div class="animal-production"><span aria-hidden="true">${item.icon}</span><div><b>${item.name}</b><small>${p.count ? '地上有 ' + p.count + ' 份' : '当天喂食、喂水后产出 1 份'}</small></div></div>`;
+    return `<div class="animal-production"><span aria-hidden="true">${icon}</span><div><b>${item.name}</b><small>${p.count ? '地上有 ' + p.count + ' 份' : '当天喂食、喂水后产出 1 份'}</small></div></div>`;
   }
   function livestockCollection(type, product) {
-    const item = E.ITEMS[product.item];
     const root = modal(product.label, '',
       `<div class="livestock-collection" data-collect-action="${product.action}">
         ${FarmArt.animal(type, true, product.action === 'shear')}
-        <p class="livestock-result" role="status">${item.icon} ${item.name} 已放在草地上</p>
+        <p class="livestock-result" role="status">${productNotice(product, '')} 已放在草地上</p>
         <button id="livestock-done" class="farm-primary picture-action">去草地上捡</button>
       </div>`);
     root.classList.add('livestock-dialog');
-    root.querySelector('#livestock-done').onclick = () => { close(); Pets.focusProduct(product.item); };
+    root.querySelector('#livestock-done').onclick = () => { close(); Pets.focusProduct(product.item, product.id); };
     Sound.stop();
     Sound.sfx(product.action);
   }
@@ -138,5 +150,5 @@ const FarmBusiness = (() => {
       livestockCollection(type, p);
     });
   }
-  return { mount, open, plantDialog, waterShopDialog, productionMarkup, bindProduction };
+  return { stockDisplay, productNotice, mount, open, plantDialog, waterShopDialog, productionMarkup, bindProduction };
 })();

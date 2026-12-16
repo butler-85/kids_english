@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { createServer } = require('./preview.cjs');
+const { createServer, completeAlbum } = require('./preview.cjs');
 (async () => {
   const server = createServer(); await new Promise(r => server.listen(0, '127.0.0.1', r));
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -13,6 +13,7 @@ const { createServer } = require('./preview.cjs');
     page.on('pageerror', e => errors.push(e.message));
     const origin = 'http://127.0.0.1:' + server.address().port;
     await page.goto(origin); await page.waitForFunction(() => window.__abc?.Profiles.mode === 'local');
+    await completeAlbum(page);
     await page.locator('[data-target="farm"]').click();
     fs.mkdirSync('test-results', { recursive: true });
     await page.setViewportSize({ width: 320, height: 800 });
@@ -103,12 +104,22 @@ const { createServer } = require('./preview.cjs');
     }
     const pearlStock = () => page.evaluate(() => __abc.FarmEconomy.stock(__abc.Store.farm(), 'pearl'));
     const beforePickup = await pearlStock();
+    for (const item of ['egg', 'honey', 'pearl']) {
+      for (const selector of ['[data-pickup="' + item + '"]', '[data-find-product="' + item + '"]']) {
+        const markup = await page.locator(selector).first().evaluate(el => el.outerHTML);
+        assert.doesNotMatch(markup, /普通|稀有|顶级|undefined|data-grade|data-quality/);
+      }
+    }
     await select(pairs.shell[0]);
+    assert.doesNotMatch(await page.locator('#production-slot').innerHTML(), /普通|稀有|顶级|data-grade|data-quality/);
     await page.locator('[data-find-pearl]').click();
     const focusedId = Number(await page.locator('[data-pickup="pearl"]:focus').getAttribute('data-drop-id'));
     assert.equal(await page.evaluate(id => __abc.FarmEconomy.groundDrops(__abc.Store.farm()).find(d => d.id === id).uid, focusedId), pairs.shell[0]);
+    const grade = await page.evaluate(([uid, id]) => __abc.Store.farm().business.groundProducts[uid].units.find(d => d.id === id).quality, [pairs.shell[0], focusedId]);
     await page.locator('[data-pickup="pearl"]:focus').click();
     assert.equal(await pearlStock(), beforePickup + 1);
+    assert.equal(await page.locator('.toast .product-notice').last().getAttribute('data-grade'), grade);
+    assert.match(await page.locator('.toast .product-notice').last().innerText(), /收好啦！(普通|稀有|顶级)珍珠/);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await select(pairs.cat[0]); await page.locator('[data-scene-care="pet"]').click();
     assert.equal(await page.locator('.care-portrait .creature-pose').evaluate(el => getComputedStyle(el).animationName), 'cat-roll');

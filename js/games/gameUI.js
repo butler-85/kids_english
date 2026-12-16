@@ -8,6 +8,7 @@ const GameUI = (() => {
     { id: 'dog', name: '小狗', color: '#c5a58c' },
   ];
   let feedbackAt = 0;
+  let albumCompleteAtStart = false;
   function spellingInput(word, row, eraseButton) {
     const target = word.toUpperCase(), slots = [...row.children];
     let answer = '';
@@ -69,6 +70,7 @@ const GameUI = (() => {
   }
   function prepare(screen) {
     feedbackAt = 0;
+    albumCompleteAtStart = Store.albumComplete();
     Confetti.stop();
     const coach = document.getElementById(screen + '-coach');
     coach.innerHTML = `<span class="coach-friend">${character(screen === 'match' ? 'rabbit' : 'bear')}</span><div><div class="coach-cue" id="${screen}-cue" aria-hidden="true">${screen === 'match' ? 'A ↔ a → 🚂' : screen === 'sound' ? '👀 → 👂 → 🐻' : '👂 → 👆 → 🎈'}</div><p id="${screen}-message" role="status" aria-live="polite">一起玩</p></div><span class="coach-spark" aria-hidden="true">✦</span>`;
@@ -109,11 +111,17 @@ const GameUI = (() => {
   }
   function win(screen, earned, letters, again) {
     const words = [...new Set(letters)].slice(0, 6);
+    const next = Store.albumComplete() ? 'farm' : 'stickers';
     const root = document.getElementById('overlay-root');
-    root.innerHTML = `<div class="play-win-backdrop"><section class="play-win" role="dialog" aria-modal="true" aria-labelledby="play-win-title"><div class="party-friends">${character('rabbit')}<span class="party-star">★</span>${character('bear')}</div><h2 id="play-win-title">太棒啦！</h2><div class="round-letters">${words.map(L => `<span>${L}<small>${L.toLowerCase()}</small></span>`).join('')}</div><div class="round-reward" aria-label="获得 ${earned} 颗星星">⭐ ×${earned}</div><button class="play-again" data-act="again" aria-label="再玩一轮">↻ 再玩</button><div class="play-win-links"><button data-act="home" aria-label="回主页">🏠 回家</button><button data-act="farm" aria-label="去农场">🐣 农场</button></div></section></div>`;
+    root.innerHTML = `<div class="play-win-backdrop"><section class="play-win" role="dialog" aria-modal="true" aria-labelledby="play-win-title"><div class="party-friends">${character('rabbit')}<span class="party-star">★</span>${character('bear')}</div><h2 id="play-win-title">太棒啦！</h2><div class="round-letters">${words.map(L => `<span>${L}<small>${L.toLowerCase()}</small></span>`).join('')}</div><div class="round-reward" aria-label="获得 ${earned} 颗星星">⭐ ×${earned}</div><button class="play-again" data-act="again" aria-label="再玩一轮">↻ 再玩</button><div class="play-win-links"><button data-act="home" aria-label="回主页">🏠 回家</button><button data-act="${next}">${next === 'farm' ? '🐣 去农场' : '⭐ 我的贴纸'}</button></div></section></div>`;
+    // 整轮结算会覆盖答题提示，把本轮新解锁的消息留在结算卡上。
+    if (!albumCompleteAtStart && Store.albumComplete()) {
+      root.querySelector('#play-win-title').innerHTML =
+        '🎉 贴纸集齐啦！<small class="album-celebration">农场和动物园已解锁！</small>';
+    }
     root.querySelector('[data-act="again"]').onclick = () => { root.innerHTML = ''; again(); };
     root.querySelector('[data-act="home"]').onclick = () => App.show('home');
-    root.querySelector('[data-act="farm"]').onclick = () => App.show('farm');
+    root.querySelector('[data-act="' + next + '"]').onclick = () => App.show(next);
     root.querySelector('[data-act="again"]').focus();
     Confetti.celebrate(); Sound.sfx('win'); Sound.speakSeq(['Great job! You are a super star!', 'Play again?']);
   }

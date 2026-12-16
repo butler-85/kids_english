@@ -119,6 +119,7 @@ const Store = (() => {
     },
     mastered(L) { const s = data.letters[L]; return !!s && s.correct >= ABC.MASTER_STREAK; },
     masteredCount() { return ABC.letters.filter(x => this.mastered(x.L)).length; },
+    albumComplete() { return this.masteredCount() === ABC.letters.length; },
     unlockedCount() { return Math.min(26, 6 + this.masteredCount()); },
     pool() { return ABC.letters.slice(0, this.unlockedCount()).map(x => x.L); },
     get muted() { return !!data.muted; },

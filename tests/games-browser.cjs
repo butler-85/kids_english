@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { createServer } = require('./preview.cjs');
+const { createServer, completeAlbum } = require('./preview.cjs');
 
 (async () => {
   const server = createServer(); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -59,6 +59,8 @@ const { createServer } = require('./preview.cjs');
     }
     await page.locator('.play-win').waitFor();
     assert.equal(await page.evaluate(() => __abc.Store.stars), total);
+    assert.equal(await page.locator('.play-win [data-act="farm"]').count(), 0);
+    assert.equal(await page.locator('.play-win [data-act="stickers"]').isVisible(), true);
     await page.screenshot({ path: 'test-results/game-round-complete.png' });
     await page.locator('[data-act="again"]').click();
     await ready(module);
@@ -97,10 +99,22 @@ const { createServer } = require('./preview.cjs');
     await page.screenshot({ path: 'test-results/game-match-paired.png' });
     await page.waitForFunction(() => __abc.MatchCase.state().qIndex === 1 && !__abc.MatchCase.state().busy);
     for (let i = 1; i < total; i++) {
+      if (i === total - 1) {
+        // Answer the last question to earn the missing sticker in the game.
+        await ready(module);
+        await completeAlbum(page);
+        await page.evaluate(() => __abc.Store.mutateLetters(ls => {
+          ls[__abc.MatchCase.state().target].correct = __abc.ABC.MASTER_STREAK - 1;
+        }));
+        assert.equal(await page.evaluate(() => __abc.Store.masteredCount()), 25);
+      }
       await choose('match', module);
       if (i < total - 1) await page.waitForFunction(index => __abc.MatchCase.state().qIndex === index && !__abc.MatchCase.state().busy, i + 1);
     }
     await page.locator('.play-win').waitFor();
+    assert.equal(await page.evaluate(() => __abc.Store.masteredCount()), 26);
+    assert.equal(await page.locator('.play-win .album-celebration').innerText(), '农场和动物园已解锁！');
+    await page.screenshot({ path: 'test-results/unlock-round.png', animations: 'disabled' });
     await page.locator('[data-act="farm"]').click();
     await page.locator('#farm-business-header').waitFor();
     // Leaving mid-flight clears particles, floating letter and pending sounds.
@@ -109,7 +123,9 @@ const { createServer } = require('./preview.cjs');
     await page.waitForTimeout(1400);
     assert.equal(await page.locator('.play-flight, .toast').count(), 0); assert.deepEqual(await page.evaluate(() => __spoken), []);
     // Phone, small phone and tablet: every choice fits, four options remain large enough to tap.
-    await page.evaluate(() => __abc.Store.mutateLetters(ls => 'ABCDEFGHIJKL'.split('').forEach(L => ls[L] = { correct: 5, seen: 1, wrong: 0 })));
+    await page.evaluate(() => __abc.Store.mutateLetters(ls => {
+      for (const L of 'MNOPQRSTUVWXYZ') delete ls[L];
+    }));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const [width, height] of [[390, 844], [320, 568], [820, 1180]]) {
       await page.setViewportSize({ width, height });

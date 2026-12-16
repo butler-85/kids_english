@@ -16,4 +16,15 @@ function createServer() {
   });
 }
 if (require.main === module) createServer().listen(8900, '127.0.0.1', () => console.log('Preview: http://127.0.0.1:8900 (isolated guest mode)'));
-module.exports = { createServer };
+// Seed only isolated test profiles that need to exercise the farm or zoo.
+async function completeAlbum(page) {
+  await page.waitForFunction(() => window.__abc?.Profiles.mode === 'local');
+  await page.evaluate(() => {
+    const { Store, ABC, App } = __abc;
+    Store.mutateLetters(letters => {
+      for (const { L } of ABC.letters) letters[L] = { seen: 5, wrong: 0, correct: ABC.MASTER_STREAK };
+    });
+    App.refreshLocks();
+  });
+}
+module.exports = { createServer, completeAlbum };

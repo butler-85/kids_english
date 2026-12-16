@@ -17,14 +17,16 @@ const Profiles = (() => {
 
   async function saveLetters(pid, mutate) {
     const r = await fetch('/api/profiles/' + pid + '/progress', { cache: 'no-store' });
+    if (!r.ok) throw new Error('Cannot load progress');
     const doc = await r.json();
     doc.letters = doc.letters || {};
     mutate(doc.letters);
-    await fetch('/api/profiles/' + pid + '/progress', {
+    const saved = await fetch('/api/profiles/' + pid + '/progress', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(doc), // 整份回写：星星/农场/复习日期原样保留
     });
+    if (!saved.ok) throw new Error('Cannot save progress');
     // 改的是当前正在玩的档案 → 本机立即生效
     if (current && current.id === pid) {
       Store.bind(pid, doc, true);
@@ -38,6 +40,7 @@ const Profiles = (() => {
     const local = !pid;
     let letters = null;
     if (!local) {
+      if (current?.id === pid) await Store.flush();
       const r = await fetch('/api/profiles/' + pid + '/progress', { cache: 'no-store' });
       const doc = await r.json();
       letters = doc.letters || {};
@@ -52,6 +55,7 @@ const Profiles = (() => {
         const doc = await saveLetters(pid, mutate);
         letters = doc.letters;
       }
+      if (local || current?.id === pid) App.refreshLocks();
     };
 
     box.innerHTML =

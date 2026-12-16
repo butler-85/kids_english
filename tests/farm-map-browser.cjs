@@ -1,6 +1,6 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
-const { createServer } = require('./preview.cjs');
+const { createServer, completeAlbum } = require('./preview.cjs');
 const fs = require('node:fs');
 (async () => {
   const server=createServer(); await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -12,6 +12,7 @@ const fs = require('node:fs');
       const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
       await page.goto('http://127.0.0.1:'+server.address().port);
       await page.waitForFunction(()=>window.__abc?.Profiles.mode==='local');
+      await completeAlbum(page);
       await page.locator('[data-target="farm"]').click();
       await page.evaluate(()=>{
         __abc.Store.farm(f=>{
@@ -164,7 +165,9 @@ const fs = require('node:fs');
       await page.evaluate(()=>__abc.App.show('home'));
       assert.equal(await page.evaluate(()=>__abc.FarmMap.state().mounted),false);
       assert.equal(await page.evaluate(()=>__abc.FarmLife.state().count),0);
-      await page.evaluate(()=>{__abc.Store.bind('map-test-second-child',{letters:{}},false);__abc.App.show('farm');});
+      await page.evaluate(()=>__abc.Store.bind('map-test-second-child',{letters:{}},false));
+      await completeAlbum(page);
+      await page.evaluate(()=>__abc.App.show('farm'));
       assert.equal(await page.locator('[data-animal]').count(),1,'new child gets their own farm');
       assert.notDeepEqual(await camera(),beforeCare,'new child cannot inherit the previous camera');
       assert.deepEqual(errors,[]);

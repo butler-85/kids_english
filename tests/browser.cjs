@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { createServer } = require('./preview.cjs');
+const { createServer, completeAlbum } = require('./preview.cjs');
 
 (async () => {
   const server = createServer(); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -25,15 +25,11 @@ const { createServer } = require('./preview.cjs');
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('http://127.0.0.1:' + server.address().port);
     await page.waitForFunction(() => window.__abc?.Profiles.mode === 'guest' || window.__abc?.Store.profileId === 'guest');
+    await completeAlbum(page);
     await page.locator('[data-target="farm"]').click();
     await page.locator('#farm-business-header').waitFor();
     assert.equal(await page.evaluate(() => __abc.Store.farm().coins), 50);
     await page.locator('#care-shop').click();
-    await page.locator('[data-item="bee"]').click();
-    await page.locator('#spell-learn').waitFor();
-    await page.locator('#spell-close').click();
-    // Unlock letters in this isolated browser profile, never the user's saved farm.
-    await page.evaluate(() => __abc.Store.mutateLetters(ls => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(L => ls[L] = { correct: 5, seen: 1, wrong: 0 })));
     await page.locator('[data-item="bee"]').click();
     // The child must recall the spelling: no answer template or next-letter caption.
     assert.equal(await page.locator('.sp-slot:empty').count(), 3);

@@ -1,6 +1,16 @@
 /* The same local scene is used for the preview and for the paid animal actions. */
 const ZooArt = (() => {
   const snakeGlide = 'M344 181C324 167 305 158 285 175C264 193 244 191 228 174C220 167 216 163 207 161';
+  // Place highlights and lids inside each joint so they follow tilts, peeks and flips.
+  const eye = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${size})">
+    <g class="zoo-eye">
+      <ellipse rx="7.5" ry="8.5" fill="#fffcf0"/>
+      <ellipse cx="-.6" cy=".25" rx="6.1" ry="7.4" fill="#283142"/>
+      <path d="M-5 3Q0 7 4 2Q2 10-4 6Z" fill="#98724b"/>
+      <circle cx="-2.5" cy="-3" r="2.45" fill="#fff"/><circle cx="2" cy="2.5" r="1.25" fill="#ffebc0"/>
+    </g>
+    <path class="zoo-smile-eye" d="M-6 2Q0-6 6 2" stroke="#292e38" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  </g>`;
   const animals = {
     elephant: `
       <path d="M310 124q29 13 24 36" fill="none" stroke="#657285" stroke-width="5" stroke-linecap="round"/>
@@ -13,11 +23,12 @@ const ZooArt = (() => {
       <path d="M226 91q48-20 75 15-43-22-75-6" fill="#bfcad2" opacity=".75"/>
       <path d="M268 165q33-3 46-23-10 29-51 34Z" fill="#74899d" opacity=".42"/>
       <ellipse cx="189" cy="124" rx="43" ry="39" fill="#a5b5c6" stroke="#64798b" stroke-width="3"/>
+      <path d="M174 88q-8-9 0-12l9 7q-4-11 4-10l7 10" fill="#a5b5c6" stroke="#64798b" stroke-width="2.5" stroke-linejoin="round"/>
       <g class="elephant-ear"><path d="M195 99q23-17 43 0 21 22 0 51-15 21-32 6-20-17-11-57Z" fill="#94a5b9" stroke="#64798b" stroke-width="2.8"/>
       <path d="M202 109q17-13 29 0 13 19-1 36-9 11-18 0-12-15-10-36Z" fill="#b9adb9"/>
       <path d="M207 113q9-5 17 0m4 23q6-10 3-18" fill="none" stroke="#d5c9d0" stroke-width="2.5" stroke-linecap="round"/></g>
-      <ellipse cx="168" cy="119" rx="6.8" ry="8" fill="#f4f4e9"/><ellipse cx="169" cy="120" rx="4.5" ry="5.7" fill="#354551"/><circle cx="170" cy="118" r="1.8" fill="#fff"/>
-      <ellipse cx="174" cy="132" rx="7" ry="3" fill="#c6b5ba" opacity=".55"/>
+      ${eye(168,119,1.08)}
+      <ellipse cx="174" cy="132" rx="7" ry="3" fill="#f49898" opacity=".74"/>
       <path d="M174 137q6 3 11-1" fill="none" stroke="#657285" stroke-width="2.5" stroke-linecap="round"/>
       <ellipse class="zoo-feeding feed-elephant-mouth" cx="179" cy="137" rx="8" ry="4" fill="#536473"/>
       <g class="elephant-trunk" fill="none" stroke-linecap="round"><path d="M154 126C152 146 139 172 117 155" stroke="#65798d" stroke-width="20"/><path d="M154 126C152 146 139 172 117 155" stroke="#aab9ca" stroke-width="15"/></g>`,
@@ -41,7 +52,7 @@ const ZooArt = (() => {
           <path d="m168 34 9 8m31 1 11-6" stroke="#d49f7a" stroke-width="3" stroke-linecap="round"/>
           <path d="M177 47q6-15 22-12 17 3 16 20-1 13-16 15l-24 6q-18 1-21-9-2-10 15-13Z" fill="#f1cc88" stroke="#ad8556" stroke-width="2.5"/>
           <path d="M159 58q18-6 25 5 3 9-12 10-17 2-18-7 0-5 5-8Z" fill="#f9dfaa"/>
-          <ellipse cx="191" cy="48" rx="4.3" ry="5.5" fill="#494637"/><circle cx="192" cy="46.5" r="1.6" fill="#fff"/>
+          ${eye(191,48,0.92)}<ellipse cx="196" cy="59" rx="6" ry="3" fill="#f39873"/>
           <path d="m160 63 2 1m0 6q6 4 13 0" fill="none" stroke="#936d4c" stroke-width="1.8" stroke-linecap="round"/>
           <path class="zoo-feeding feed-giraffe-tongue" d="M163 70q-4 13-20 9" pathLength="1" fill="none" stroke="#78627d" stroke-width="4.5" stroke-linecap="round"/>
         </g>
@@ -75,17 +86,19 @@ const ZooArt = (() => {
         <circle cx="176" cy="93" r="16" fill="#b8875c" stroke="#805b43" stroke-width="2.6"/><circle cx="261" cy="92" r="16" fill="#b8875c" stroke="#805b43" stroke-width="2.6"/>
         <circle cx="176" cy="93" r="9" fill="#e3b68f"/><circle cx="261" cy="92" r="9" fill="#e3b68f"/>
         <path d="M177 96q-1-29 20-36 9-7 24-5 37-4 43 30 7 37-23 48-28 10-49-6-15-10-15-31Z" fill="#b8875c" stroke="#805b43" stroke-width="2.6"/>
+        <path d="M208 58q-10-7-7-16 9 10 16 7l-3-9q17 4 20 16" stroke-linejoin="round" fill="#b8875c" stroke="#805b43" stroke-width="2.6"/>
+        <path d="M196 108h6m34 0h6" stroke="#f49d83" stroke-width="6" stroke-linecap="round"/>
         <path d="M195 70q8-8 20-9" fill="none" stroke="#d5a579" stroke-width="3.5" stroke-linecap="round"/>
         <path d="M190 96q-4-20 11-23 12-3 18 11 8-15 22-10 17 7 9 24 7 19-15 29-25 8-40-6-10-10-5-25Z" fill="#f1d2ac"/>
         <ellipse cx="219" cy="117" rx="22" ry="13" fill="#f7dfbd"/>
-        <ellipse cx="205" cy="96" rx="5.4" ry="6.5" fill="#4d4033"/><ellipse cx="233" cy="96" rx="5.4" ry="6.5" fill="#4d4033"/><circle cx="206.5" cy="94" r="1.8" fill="#fff9eb"/><circle cx="234.5" cy="94" r="1.8" fill="#fff9eb"/>
+        ${eye(205,96,1.14)}${eye(233,96,1.14)}
         <path d="m215 112 2 1m5-1 2-1m-15 10q10 9 20 0" fill="none" stroke="#956b4f" stroke-width="2" stroke-linecap="round"/>
         <ellipse class="zoo-feeding monkey-cheek" cx="219" cy="123" rx="6" ry="3.5" fill="#8d624b"/>
       </g>
       <g class="monkey-vine-arm">
-        <path d="M246 131Q274 125 272 96" fill="none" stroke="#a6754e" stroke-width="12" stroke-linecap="round"/>
-        <circle class="monkey-vine-hand" cx="272" cy="96" r="7.5" fill="#e5bd91" stroke="#8a6348" stroke-width="2"/>
-        <path d="m268 94 7 2m-7 2 6 2" fill="none" stroke="#a17b57" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M246 131Q284 127 288 85" fill="none" stroke="#a6754e" stroke-width="12" stroke-linecap="round"/>
+        <circle class="monkey-vine-hand" cx="288" cy="85" r="7.5" fill="#e5bd91" stroke="#8a6348" stroke-width="2"/>
+        <path d="m284 83 7 2m-7 2 6 2" fill="none" stroke="#a17b57" stroke-width="1.4" stroke-linecap="round"/>
       </g>
       <g class="monkey-peel-arm">
         <path d="M246 131C269 143 265 168 244 164" fill="none" stroke="#a6754e" stroke-width="12" stroke-linecap="round"/>
@@ -120,12 +133,13 @@ const ZooArt = (() => {
         <circle cx="182" cy="65" r="8" fill="#4d5a60"/><circle cx="254" cy="65" r="8" fill="#4d5a60"/>
         <path d="M167 102q-1-40 51-42 50 1 52 41 4 30-28 39-22 7-47-2-31-9-28-36Z" fill="#fbfaf0" stroke="#46524e" stroke-width="2.8"/>
         <path d="M173 109q5 25 42 31-31-1-43-15-6-8-5-20Zm88-29q10 17 8 32-4 22-32 28 25-12 24-31 3-15 0-29Z" fill="#e0e5d8"/>
+        <g class="panda-sprout" stroke="#518453" stroke-width="1.7" fill="#9ec956">
+          <path d="M221 63q-11-1-15-11 12-3 15 11Zm0 0q3-17 20-15-4 13-20 15Z"/>
+        </g>
         <path d="M188 76q28-17 53-1" fill="none" stroke="#fffef8" stroke-width="5" stroke-linecap="round"/>
         <ellipse cx="194" cy="105" rx="13" ry="18" transform="rotate(28 194 105)" fill="#303c42"/>
         <ellipse cx="243" cy="105" rx="13" ry="18" transform="rotate(-28 243 105)" fill="#303c42"/>
-        <ellipse cx="197" cy="103" rx="6" ry="7" fill="#fdfcf2"/><ellipse cx="240" cy="103" rx="6" ry="7" fill="#fdfcf2"/>
-        <ellipse cx="198" cy="104" rx="4.1" ry="5" fill="#222f35"/><ellipse cx="239" cy="104" rx="4.1" ry="5" fill="#222f35"/>
-        <circle cx="199" cy="102" r="1.7" fill="#fff"/><circle cx="240" cy="102" r="1.7" fill="#fff"/>
+        ${eye(197,103,1.15)}${eye(240,103,1.15)}
         <ellipse cx="218.5" cy="125" rx="19" ry="11" fill="#fffdf2"/>
         <path d="M211 119q7-5 15 0 0 6-7 7-7-1-8-7Z" fill="#344147"/>
         <path d="M215 119h6" fill="none" stroke="#738080" stroke-width="1.6" stroke-linecap="round"/>
@@ -134,19 +148,22 @@ const ZooArt = (() => {
         <ellipse cx="184" cy="124" rx="6" ry="2.5" fill="#e9bda7" opacity=".55"/><ellipse cx="253" cy="124" rx="6" ry="2.5" fill="#e9bda7" opacity=".55"/>
       </g>
       <g class="panda-paw"><path d="M250 129q14 0 16 15 1 17-22 22-18 2-22-10-2-9 12-11 8-2 8-9Z" fill="#354147" stroke="#283439" stroke-width="2.5"/><path d="M255 137q5 8-1 14" fill="none" stroke="#536067" stroke-width="3" stroke-linecap="round"/><path d="m229 153 6 1m-5 4 6 1" stroke="#7e8987" stroke-width="1.6" stroke-linecap="round"/>
+        <g class="panda-stick"><path d="M232 159 302 91" stroke="#527842" stroke-width="9" stroke-linecap="round"/><path d="M232 159 302 91" stroke="#9ec55a" stroke-width="5" stroke-dasharray="14 3"/>
+          <path d="M277 111q-11-14 0-30 8 12 0 30Zm11-9q22-3 25 13-19 0-25-13Z" fill="#90c245" stroke="#578f44" stroke-width="2"/></g>
         <path class="zoo-feeding feed-panda-grip" d="M236 149q-13-5-14 3-1 7 12 9" fill="#425056" stroke="#283439" stroke-width="2" stroke-linecap="round"/>
       </g>`,
     penguin: `
       <g class="penguin-foot foot-far" style="transform-origin:235px 189px"><path d="M226 185q9-4 15 1l15 13q-5 6-12 3-8 5-15 0-9 1-12-4Z" fill="#e7b36d" stroke="#b98556" stroke-width="2"/><path d="m238 191 6 8m-13-7-1 8" stroke="#c69456" stroke-width="1.5" stroke-linecap="round"/></g>
       <g class="penguin-foot" style="transform-origin:196px 189px"><path d="M187 185q10-4 16 2l11 12q-6 6-13 3-7 5-15 0-9 1-12-4Z" fill="#edbc78" stroke="#b98556" stroke-width="2"/><path d="m197 191 5 8m-12-7-3 7" stroke="#c69456" stroke-width="1.5" stroke-linecap="round"/></g>
       <path class="penguin-wing penguin-wing-far" d="M255 116q34 15 36 39-24 6-46-18Z" fill="#536e7a" stroke="#3a565f" stroke-width="3"/>
-      <path d="M173 100q-2-39 29-48 34-9 51 17 17 25 19 61 8 59-47 61-56 2-62-45-2-25 10-46Z" fill="#4b6572" stroke="#36505f" stroke-width="2.8"/>
+      <path d="M173 100q-2-39 29-48 34-9 51 17 17 25 19 61 8 59-47 61-56 2-62-45-2-25 10-46Z" fill="#325371" stroke="#243c5a" stroke-width="2.8"/>
+      <path d="M203 55q-8-11 0-15l10 10q-1-13 10-12l-3 14" stroke="#243c5a" stroke-width="2.5" fill="#325371" stroke-linejoin="round"/>
       <path d="M186 72q19-25 46-8" fill="none" stroke="#819ba4" stroke-width="4" stroke-linecap="round" opacity=".8"/>
       <path d="M185 103q16-10 28-5 22-8 34 14 11 19 9 41-2 31-35 32-39 0-45-32-3-28 9-50Z" fill="#faf8ec"/>
       <path d="M247 122q13 35-7 51-10 9-28 9 36 10 43-23 3-20-8-37Z" fill="#dde5df"/>
       <path class="penguin-wing" d="M179 113q-34 22-34 45 13 17 42-25Z" fill="#496371" stroke="#36505f" stroke-width="3" stroke-linejoin="round"/>
       <g class="penguin-head"><path d="M178 88q4-18 19-17 11 0 14 10 7-12 20-5 17 10 8 28-10 13-27 8-23 8-34-5-7-9 0-19Z" fill="#faf8ec"/>
-        <ellipse cx="194" cy="87" rx="4.8" ry="5.8" fill="#334b50"/><ellipse cx="220" cy="87" rx="4.8" ry="5.8" fill="#334b50"/><circle cx="195" cy="85" r="1.6" fill="#fff"/><circle cx="221" cy="85" r="1.6" fill="#fff"/>
+        ${eye(194,87,0.91)}${eye(220,87,0.91)}
         <path d="m193 98 15-7 15 5-13 12Z" fill="#e5a860" stroke="#af7d48" stroke-width="2"/><path d="m194 98 24-1" stroke="#c2884c" stroke-width="1.5"/>
         <g class="zoo-feeding feed-penguin-beak"><path d="m193 98 29-2-11 18Z" fill="#e5a860" stroke="#af7d48" stroke-width="2"/><path d="m194 98 27-2-13 12Z" fill="#714f47"/><path d="m193 98 15-7 15 5Z" fill="#edb773" stroke="#af7d48" stroke-width="1.4"/></g>
         <ellipse cx="186" cy="101" rx="5.5" ry="2.5" fill="#e8bda0" opacity=".6"/><ellipse cx="231" cy="101" rx="5.5" ry="2.5" fill="#e8bda0" opacity=".6"/>
@@ -171,7 +188,7 @@ const ZooArt = (() => {
         <path d="M164 98q-11-13-4-29 8-18 28-17 27 0 34 24 5 17-7 30-8 10-23 7-17-2-28-15Z" fill="#ed6953" stroke="#a74c43" stroke-width="3"/>
         <path d="M171 63q16-10 30 0" fill="none" stroke="#ffac80" stroke-width="4" stroke-linecap="round"/>
         <path d="M161 82q4-13 17-13 17 0 23 15 4 13-7 20-17 9-31-5Z" fill="#fff5dc"/>
-        <circle cx="178" cy="84" r="6.3" fill="#333e45"/><circle cx="180" cy="82" r="2" fill="#fff"/>
+        ${eye(178,84,0.97)}<path d="M184 65q13-7 20 5" stroke-width="3.5" stroke="#ffcd85" fill="none" stroke-linecap="round"/>
         <path d="m187 94 6 1m-8 4 5 1" fill="none" stroke="#e1a38a" stroke-width="1.8" stroke-linecap="round"/>
         <path d="M160 94q7 5 4 12-4 6-11 3l-5-8Z" fill="#495864" stroke="#34454d" stroke-width="2"/>
         <path d="M162 82q-18-7-25 7-7 17 9 29 7-9 5-17l13-2q4-8-2-17Z" fill="#f6dba1" stroke="#655747" stroke-width="2.5"/>
@@ -188,6 +205,12 @@ const ZooArt = (() => {
       <g class="kangaroo-leg leg-far"><path d="M221 165q27 10 25 31-17 7-27 1l-22-17Z" fill="#bd946d" stroke="#90674f" stroke-width="2.8"/></g>
       <ellipse cx="232" cy="138" rx="40" ry="47" fill="#c79a73" stroke="#90674f" stroke-width="3"/>
       <path d="M202 118q-12 45 20 57 25-16 17-46Z" fill="#e6c494"/>
+      <g class="joey">
+        <path d="M218 134q-11-17-5-19 7 1 10 15 4-17 11-14 4 6-5 17" fill="#efa966" stroke="#935936" stroke-width="2"/>
+        <ellipse cx="223" cy="141" rx="14" ry="12" fill="#f6bb77" stroke="#935936" stroke-width="2"/>
+        <ellipse cx="222" cy="146" rx="8" ry="6" fill="#ffe3ac"/>
+        <path d="M216 138v2m12-2v2m-7 4h2" stroke="#463436" stroke-width="3" stroke-linecap="round"/>
+      </g>
       <path d="M205 144q15 12 33 0-2 23-15 25-14-5-18-25Z" fill="#d8ad7d"/><path d="M205 144q15 8 33 0" fill="none" stroke="#ac805d" stroke-width="2.2" stroke-linecap="round"/>
       <g class="kangaroo-leg"><path d="M223 151q25-7 35 15-6 27-40 32l-19 3q-19 2-11-9l25-8q-9-20 10-33Z" fill="#cc9f73" stroke="#946b53" stroke-width="2.8"/><path d="M226 158q12-4 19 6" fill="none" stroke="#e4bd8d" stroke-width="3" stroke-linecap="round"/><path d="m190 195 5 1m3-3 4 2" stroke="#946b53" stroke-width="1.6" stroke-linecap="round"/></g>
       <path d="M212 110q-6 17-20 23-8 3-8-4l14-15 2-13m24 15q-9 25-23 26-8 2-7-5l15-14" fill="#be906b" stroke="#946b53" stroke-width="3" stroke-linecap="round"/>
@@ -196,7 +219,7 @@ const ZooArt = (() => {
         <path d="M212 51q2 18 7 23m21-13q-2 10-9 18" fill="none" stroke="#e1b9a2" stroke-width="5" stroke-linecap="round"/>
         <path d="M205 76q32-11 39 14 8 23-26 25-28 5-41-13-3-8 12-13Z" fill="#cc9e76" stroke="#946b53" stroke-width="3"/>
         <path d="M182 101q11 11 32 7-7 12-25 6-11-3-7-13Z" fill="#e7c59b"/>
-        <path d="M180 94q-13 7 2 13l7-11Z" fill="#6d5b4d"/><ellipse cx="206" cy="92" rx="5.7" ry="6.8" fill="#fff0d5"/><ellipse cx="207" cy="93" rx="4" ry="5" fill="#4d493b"/><circle cx="208" cy="91" r="1.5" fill="#fff"/>
+        <path d="M180 94q-13 7 2 13l7-11Z" fill="#6d5b4d"/>${eye(206,92,0.92)}<ellipse cx="216" cy="103" rx="6" ry="3" fill="#f39579"/>
         <path d="M191 105q7 4 12 1" stroke="#946b53" stroke-width="2" fill="none" stroke-linecap="round"/>
         <path class="zoo-feeding feed-kangaroo-mouth" d="M185 104q10 7 21 2-4 10-14 7-5-2-7-9Z" fill="#aa7d64" stroke="#8d674f" stroke-width="1.6"/>
       </g>`,
@@ -214,28 +237,28 @@ const ZooArt = (() => {
     snake: `
       <g class="snake-glide" fill="none" stroke-linecap="round">
         <path d="${snakeGlide}" stroke="#536e58" stroke-width="24"/>
-        <path d="${snakeGlide}" stroke="#94ac77" stroke-width="19"/>
+        <path d="${snakeGlide}" stroke="#73b989" stroke-width="19"/>
         <path d="${snakeGlide}" stroke="#648671" stroke-width="7" stroke-dasharray="3 18"/>
       </g>
       <g class="snake-coils" fill="none" stroke-linecap="round">
         <path d="M335 152q-8-28-41-20-20 4-20 14" stroke="#668570" stroke-width="10"/>
         <path d="M291 136C225 129 221 158 267 161C337 166 323 198 253 198C199 198 166 196 161 177C158 164 183 154 208 160" stroke="#536e58" stroke-width="26"/>
-        <path d="M291 136C225 129 221 158 267 161C337 166 323 198 253 198C199 198 166 196 161 177C158 164 183 154 208 160" stroke="#94ac77" stroke-width="21"/>
+        <path d="M291 136C225 129 221 158 267 161C337 166 323 198 253 198C199 198 166 196 161 177C158 164 183 154 208 160" stroke="#73b989" stroke-width="21"/>
         <path d="M281 130q-40-4-40 13m46 29q28 6 15 13m-129-16q2-7 18-8" stroke="#b3c491" stroke-width="4"/>
         <path d="m262 136 8-7 9 8-7 7Zm-10 17 5-6 11 10-8 5Zm45 22 7-7 8 9-5 7Zm-29 19 8-8 11 5-6 8Zm-39 3 8-8 11 6-8 8Zm-38-9 7-5 9 8-7 5Zm-24-14 6-7 8 5-3 7Z" fill="#648671"/>
       </g>
       <g class="snake-upper">
         <g class="snake-neck" fill="none" stroke-linecap="round">
           <path d="M207 161C186 158 205 125 177 118" stroke="#536e58" stroke-width="26"/>
-          <path d="M207 161C186 158 205 125 177 118" stroke="#94ac77" stroke-width="21"/>
+          <path d="M207 161C186 158 205 125 177 118" stroke="#73b989" stroke-width="21"/>
         </g>
         <ellipse class="zoo-feeding snake-bulge" cx="170" cy="123" rx="16" ry="13" fill="#a0b681" stroke="#62836a" stroke-width="2"/>
         <g class="snake-head">
           <path class="snake-tongue" d="M133 119q-12 2-22-1m3 1-8-4m8 4-7 3" fill="none" stroke="#b97672" stroke-width="2.7" stroke-linecap="round"/>
-          <path d="M131 109q9-17 32-14 26 1 32 22-1 18-23 19-24 0-39-10-8-7-2-17Z" fill="#a8be86" stroke="#536e58" stroke-width="2.6"/>
+          <path d="M131 109q9-17 32-14 26 1 32 22-1 18-23 19-24 0-39-10-8-7-2-17Z" fill="#88cc86" stroke="#536e58" stroke-width="2.6"/>
           <path d="M129 119q19 8 46 5 6-1 11 0-4 10-24 10-22-1-33-11Z" fill="#e2d9a0"/>
           <path d="M162 99q13 0 20 10" fill="none" stroke="#d0dba8" stroke-width="3" stroke-linecap="round"/>
-          <ellipse cx="148" cy="110" rx="6.4" ry="7.3" fill="#fbf2cd"/><ellipse cx="147" cy="111" rx="4.1" ry="5.1" fill="#40513c"/><circle cx="148" cy="109" r="1.6" fill="#fffdf0"/>
+          ${eye(148,110,0.94)}<ellipse cx="161" cy="119" rx="5" ry="2.8" fill="#fa9984"/>
           <path d="M131 118q13 7 29 6m-26-10h2" fill="none" stroke="#647954" stroke-width="2" stroke-linecap="round"/>
           <g class="zoo-feeding snake-gape">
             <path d="M130 117q17 9 34 5-4 23-23 18-11-4-11-23Z" fill="#b7ca91" stroke="#536e58" stroke-width="2"/>
@@ -255,14 +278,20 @@ const ZooArt = (() => {
       <ellipse cx="240" cy="138" rx="63" ry="37" fill="#dbb47b" stroke="#a77954" stroke-width="3"/>
       <path d="M214 116q33-18 63 3-34-7-65 4m19 44q31 5 59-14-11 18-50 24" fill="#efd09a" opacity=".9"/>
       <g class="lion-head">
-        <path d="M139 59q9-16 28-13 15-12 30-1 20-1 26 17 18 8 15 29 10 17-3 31-1 21-22 26-14 15-31 9-20 6-31-10-21-3-23-24-13-16-4-32-3-23 15-32Z" fill="#b47f59" stroke="#875f49" stroke-width="2.8"/>
+        <path d="M139 59q9-16 28-13 15-12 30-1 20-1 26 17 18 8 15 29 10 17-3 31-1 21-22 26-14 15-31 9-20 6-31-10-21-3-23-24-13-16-4-32-3-23 15-32Z" fill="#bd5e34" stroke="#8e412b" stroke-width="2.8"/>
         <path d="M141 108q-9-18 3-31m19-20q10-7 20-3m22 8q14 6 17 20m-71 46q7 13 22 15m21 1q14-3 19-12" fill="none" stroke="#d09d6c" stroke-width="4" stroke-linecap="round"/>
+        <path class="lion-ruff" d="M126 101q-9 14-17 12 6 14 20 13-4 13-8 14 10 6 25 1m81-66q9 7 17 4-2 13-6 17 4 11 13 12-4 13-16 14" stroke="#8e412b" stroke-width="2.6" fill="#bd5e34" stroke-linejoin="round"/>
         <g class="lion-front-face">
           <circle cx="152" cy="76" r="12" fill="#dcb075" stroke="#9e704a" stroke-width="2"/><circle cx="206" cy="72" r="12" fill="#dcb075" stroke="#9e704a" stroke-width="2"/>
           <path d="M145 100q-2-29 33-34 31-2 40 25 10 30-21 43-24 9-43-8-11-11-9-26Z" fill="#e9bf84" stroke="#af7d50" stroke-width="2.4"/>
           <path d="M157 112q12-12 24-3 14-10 25 0 8 14-10 21-25 6-40-4-5-6 1-14Z" fill="#f7dfb1"/>
-          <ellipse cx="164" cy="97" rx="5.8" ry="6.8" fill="#fff1d2"/><ellipse cx="196" cy="96" rx="5.8" ry="6.8" fill="#fff1d2"/><ellipse cx="165" cy="98" rx="4" ry="4.9" fill="#493f35"/><ellipse cx="195" cy="97" rx="4" ry="4.9" fill="#493f35"/><circle cx="166" cy="96" r="1.5" fill="#fff"/><circle cx="196" cy="95" r="1.5" fill="#fff"/>
+          ${eye(164,97,0.98)}${eye(196,97,0.98)}
           <path d="m159 117 3 1m38-1 3-1" fill="none" stroke="#bf996c" stroke-width="1.6" stroke-linecap="round"/>
+          <g class="lion-roar">
+            <path d="M168 117q2 23 15 22 12-3 11-23Z" fill="#753942" stroke="#783f31" stroke-width="2"/>
+            <path d="M174 132q10-8 17-1-7 12-17 1" fill="#fb958e"/>
+            <path d="m170 117 4 8 3-8m10 0 4 8 2-8" fill="ivory"/>
+          </g>
           <path d="M173 108q9-4 18-1l-9 8Z" fill="#71554c"/><path d="M181 115q-2 6-10 4m10-4q4 5 11 3" fill="none" stroke="#956d55" stroke-width="2" stroke-linecap="round"/>
         </g>
         <g class="zoo-feeding lion-hunt-face">
@@ -270,7 +299,7 @@ const ZooArt = (() => {
           <path d="M149 94q7-20 27-22 28-2 38 24 9 23-10 35-21 11-45-3-21 1-30-10-6-8 5-15Z" fill="#e6ba7f" stroke="#af7d50" stroke-width="2.4"/>
           <path d="M131 108q9-9 23-8 17 8 11 23-19 7-33-4-5-4-1-11Z" fill="#f3d8a6"/>
           <path d="M151 88q8-5 15 0" fill="none" stroke="#986747" stroke-width="2.4" stroke-linecap="round"/>
-          <circle cx="154" cy="94" r="4.3" fill="#493f35"/><circle cx="153" cy="93" r="1.3" fill="#fff9e8"/>
+          ${eye(154,94,0.88)}
           <path d="M128 107q6-5 15-1l-7 8Z" fill="#71554c"/>
           <path d="M136 114q5 8 16 3" fill="none" stroke="#956d55" stroke-width="2" stroke-linecap="round"/>
         </g>
@@ -315,8 +344,8 @@ const ZooArt = (() => {
       <g class="feed-parrot-shell-fall" fill="#bf8d55" stroke="#8d6748" stroke-width="1.4"><path d="m155 162 5-5 2 11-6 2Z"/><path d="m170 156 6 2 1 8-6-2Z"/></g>
     </g>`,
     kangaroo: `<g class="zoo-feeding feed-kangaroo-grass">
-      <path d="M148 187q6-7 1-13 8 0 10 8 5-11 11-14-1 8-4 14 6-6 15-6-4 9-22 13Z" fill="#92ac61" stroke="#678754" stroke-width="2"/>
-      <path class="feed-kangaroo-blade" d="M159 185q-8-18-4-26 9 8 9 21 0-22 10-26-1 16-9 29Z" fill="#a9be69" stroke="#678754" stroke-width="1.7"/>
+      <path d="M136 187q6-7 1-13 8 0 10 8 5-11 11-14-1 8-4 14 6-6 15-6-4 9-22 13Z" fill="#92ac61" stroke="#678754" stroke-width="2"/>
+      <path class="feed-kangaroo-blade" d="M145 185q-8-12-5-21 9 6 9 16 0-14 9-18-1 12-8 21Z" fill="#a9be69" stroke="#678754" stroke-width="1.7"/>
     </g>`,
     dolphin: `<g class="zoo-feeding">
       <g class="feed-dolphin-fish">${fish(62, 167, '#84c0b6')}</g>
@@ -367,51 +396,84 @@ const ZooArt = (() => {
     </g>
     <path d="M34 212q2-10-5-16 10 0 15 9-1-15 6-19 7 9 5 16 8-11 16-10-3 9-12 17 10-3 17 1-14 9-42 2Z" fill="#9bae73" stroke="#81965c" stroke-width="1.8"/>
     <path d="M40 211q11-5 13-11m1 13 11-7" fill="none" stroke="#bdc78c" stroke-width="2" stroke-linecap="round"/>`;
-  const props = {
-    elephant: `
-      <g class="zoo-performing zoo-spray">
-        <path d="M121 152Q68 70 47 113" stroke="#5caec7" stroke-width="7" stroke-linecap="round" fill="none"/>
-        <path d="M121 152Q68 70 47 113" stroke="#b6e4e7" stroke-width="3" stroke-linecap="round" fill="none"/>
-        <path d="m43 114-5 15m2-11-11 7m18-7 4 10" stroke="#78bdcf" stroke-width="4" stroke-linecap="round"/>
-      </g>`,
-    giraffe: `
-      <g class="zoo-performing zoo-parade">
-        <path d="M90 160l10-13 12 7m236 8 10-14 11 6M96 129l-5-11m263 13 6-11" fill="none" stroke="#d28a56" stroke-width="5" stroke-linecap="round"/>
-        <path d="M105 174q112 20 242-1" fill="none" stroke="#c29b62" stroke-width="3" stroke-dasharray="4 9"/>
-      </g>`,
-    seal: `
-      <g class="zoo-performing zoo-ball">
-        <circle cx="134" cy="89" r="16" fill="#f1c46e" stroke="#975b5a" stroke-width="2.5"/>
-        <path d="M122 79q12 4 22 19m-17-24q15 10 21 18" fill="none" stroke="#c96d68" stroke-width="4"/>
-        <path d="M130 81l5 1" stroke="#fff0b8" stroke-width="3" stroke-linecap="round"/>
-      </g>`,
-  };
-
-  const ripple = (x, y, rx) => `<ellipse class="zoo-ripple" cx="${x}" cy="${y}" rx="${rx}" ry="5" fill="none" stroke="#eaf8ee" stroke-width="2.5"/>`;
-  const bamboo = '<path d="m108 159 68-35m-44 23-4-13m30-1 4-15" stroke="#6e915c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M130 136q-15-2-17-14 13-1 17 14m26-1q11-14 22-8-7 11-22 8m-18 11q-13 10-21 3 10-9 21-3" fill="#8ca76d" stroke="#597b56" stroke-width="1.5"/>';
-  const ring = (x, y, w, h, color) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" transform="rotate(12 ${x} ${y})" fill="none" stroke="${color}" stroke-width="6"/><path d="M${x-w} ${y}q2-${h/2} 6-${h/2}" fill="none" stroke="#fff4d6" stroke-width="2" stroke-linecap="round"/>`;
+  const star = '<path d="M0-11 3-4 11-3 5 2 7 10 0 6-7 10-5 2-11-3-3-4Z" fill="#ffcf48" stroke="#fff9ce" stroke-width="2" stroke-linejoin="round"/>';
+  const sparkle = '<path d="M0-8Q1-1 7 0Q1 1 0 8Q-1 1-7 0Q-1-1 0-8Z" fill="#fff8b9" stroke="#fff" stroke-width="1.2"/>';
+  const flake = '<path d="M-8 0H8M-4-7 4 7M-4 7 4-7" stroke="white" stroke-width="3.2" stroke-linecap="round"/>';
+  const leaf = '<path d="M-9 3Q-6-11 10-4Q8 9-9 3Z" fill="#a4d24e" stroke="#54874e" stroke-width="1.4"/><path d="M-10 5 5-3" stroke="#54874e" stroke-width="1.5"/>';
+  const flower = '<path d="M0 0q-14-14 0-15Q14-14 0 0Q14-14 15 0Q14 14 0 0Q14 14 0 15Q-14 14 0 0Q-14 14-15 0Q-14-14 0 0" fill="#fff8f2"/><circle r="5" fill="#ffac39"/>';
+  const butterfly = `<g class="zoo-butterfly">
+    <g class="flutter"><path d="M0 0C-19-27-27-4-12 0Q-19 13-8 11Q-2 9 0 0C19-27 27-4 12 0Q19 13 8 11Q2 9 0 0" fill="#ff8b60" stroke="#b95155" stroke-width="2"/>
+    <path d="M-12-6l4 3m20-3-4 3" stroke="#fff3be" stroke-width="4" stroke-linecap="round"/></g>
+    <path d="M0 4V-4l-4-6m4 6 4-6" fill="none" stroke="#744143" stroke-width="2.6" stroke-linecap="round"/></g>`;
+  const banana = '<path d="M-14-5Q2 7 10-12L14-11Q11 13-9 6Z" fill="#ffdd50" stroke="#bf7c32" stroke-width="2"/>';
+  const ring = (x, y, color) => `<g transform="translate(${x} ${y}) rotate(10)">
+    <ellipse rx="23" ry="71" fill="none" stroke="${color}" stroke-width="9"/>
+    <ellipse rx="23" ry="71" fill="none" stroke="#fff8da" stroke-width="4" stroke-dasharray="9 16"/>
+    <g transform="translate(0 -71)">${star}</g></g>`;
+  function shower(shape, count = 12) {
+    return Array.from({ length: count }, (_, i) => `<g transform="translate(${15 + (i*83)%420} -40) scale(${.6 + (i%5)*.12})">
+      <g class="zoo-drift" style="animation-delay:${-i*.79}s;animation-duration:${3.2+i%4*.67}s">${shape}</g></g>`).join('');
+  }
+  function burst(shape, x, y, duration, delay, n = 7) {
+    return `<g transform="translate(${x} ${y})">${Array.from({ length:n }, (_,i) => {
+      const angle = (.08 + i/(n-1)*.84)*Math.PI, r = i%2 ? 62 : 92;
+      return `<g class="zoo-burst" style="--dx:${Math.cos(angle)*r}px;--dy:${-Math.sin(angle)*r}px;animation-duration:${duration}s;animation-delay:${delay}s">${shape}</g>`;
+    }).join('')}</g>`;
+  }
+  const rainbow = ['#f76572','#ff9d46','#ffda50','#78d787','#55b8ed','#a887e6'].map((color,i) =>
+    `<path d="M${32+i*6} 163A${166-i*6} ${148-i*6} 0 0 1 ${364-i*6} 163" fill="none" stroke="${color}" stroke-width="7"/>`).join('');
+  const pool = '<ellipse cx="98" cy="188" rx="65" ry="21" fill="#60bad6" stroke="#cdf3f8" stroke-width="3"/><ellipse class="zoo-ripple" cx="105" cy="183" rx="31" ry="8" fill="none" stroke="#eaf8ee" stroke-width="3"/>';
+  const jet = `<g class="zoo-spray" fill="none" stroke-linecap="round">
+    <path d="M104 103Q33-35 48 180" stroke="#45b7ec" stroke-width="14"/>
+    <path d="M104 103Q33-35 48 180" stroke="#c1f9ff" stroke-width="6"/>
+    <path d="M104 103Q17-47 18 168M104 103Q49-27 74 176" stroke="#95e5fa" stroke-width="4" stroke-dasharray="11 9"/>
+    </g>${burst('<circle r="6" fill="#8ce7fa" stroke="white" stroke-width="1.5"/>',54,184,2.2,.88)}`;
+  const fireflies = Array.from({length:12}, (_,i)=>`<g transform="translate(${26+(i*79)%410} ${40+i*73%140})">
+    <g class="firefly" style="animation-delay:${-i*.38}s"><circle r="13" fill="#fffe8c" opacity=".25"/><circle r="5" fill="#fffdb4"/>${sparkle}</g></g>`).join('');
   const showProps = {
-    monkey: {
-      intro: '<path d="M136 208q-4-39 22-80l45-64-15 0-52 57q-21 35-24 84Z" fill="#b18c62" stroke="#987654" stroke-width="3"/><path d="M147 154q14-22 37-42m-63 76 12-26" fill="none" stroke="#cda774" stroke-width="3" stroke-linecap="round"/>',
-      middle: '<g class="monkey-vine"><path d="M207 19Q258 34 272 76" fill="none" stroke="#6c8b59" stroke-width="6" stroke-linecap="round"/><path d="M242 38q-14-2-18-14 13-1 18 14m15 17q11-14 22-10-3 12-22 10" fill="#8ba96c"/></g>',
-      finale: '<path d="m132 91-12-6m5 17-13-1m133-31 10-8" fill="none" stroke="#e7ba64" stroke-width="4" stroke-linecap="round"/>',
-    },
-    snake: {
-      intro: '<path d="M133 148q-10-5-16-22 15 5 19 18 0-22 11-27-1 18-6 28 10-13 21-15-3 15-23 20Z" fill="#8eac70" stroke="#78945f" stroke-width="2"/>',
-      middle: '<path d="M78 191q46-20 86 1t82 2 110-16" fill="none" stroke="#ad966c" stroke-width="3" stroke-linecap="round" stroke-dasharray="9 12"/>',
-      finale: '<path d="M116 98l-11-9m8 20-13-3m95-25 6-12" fill="none" stroke="#e6be6e" stroke-width="3.5" stroke-linecap="round"/>',
-    },
     elephant: {
-      intro: '<path d="M90 182q-10-16 19-17 30-3 27 13-4 13-24 17-17 1-22-13Z" fill="#92c2c2" stroke="#628e96" stroke-width="2"/>' + ripple(112,178,13),
-      finale: '<path d="M33 128q30-74 89-47 25 14 38 36m-122 14q26-69 82-45 22 13 35 34m-113 15q26-62 77-43 19 11 31 29" fill="none" stroke="#db9978" stroke-width="4" opacity=".78"/><path d="M39 131q26-67 82-44 22 13 35 32" fill="none" stroke="#e7c678" stroke-width="4"/><path d="M43 137q25-63 78-43 18 10 29 27" fill="none" stroke="#8cbeb4" stroke-width="4"/>',
+      intro: pool + '<g class="zoo-bubbles" fill="#8ddbf9" stroke="white" stroke-width="2"><circle cx="90" cy="179" r="6"/><circle cx="117" cy="187" r="4"/><circle cx="98" cy="192" r="3"/></g>',
+      middle: pool + jet,
+      finale: '<g class="rainbow-bridge">' + rainbow + '</g>' + pool + jet + shower(sparkle),
     },
-    giraffe: { finale: '<path d="M116 139q-3-17-17-15 2 13 17 15m5-3q12-12 25-6-10 8-25 6m217 9q21-19 34-8-11 12-34 8" fill="#92ab6d" stroke="#71905e" stroke-width="2"/>' },
-    panda: { intro: bamboo, middle: '<path d="M103 189q69 19 135 0t107-12" fill="none" stroke="#ddc494" stroke-width="6" stroke-linecap="round" stroke-dasharray="3 17"/>', finale: '<path d="M293 101q18-10 16-26m-7 36q15-4 24-14" fill="none" stroke="#d59b72" stroke-width="4" stroke-linecap="round"/>' },
-    penguin: { middle: '<path d="M103 193q37-8 81 0m-77 11q85-16 155-3m-94-17 34-2" fill="none" stroke="#f4fcf5" stroke-width="5" stroke-linecap="round"/>', finale: '<path d="m127 148-4-13m13 5 2-14m158 18 7-12m1 19 13-5" stroke="#f2b36e" stroke-width="4" stroke-linecap="round"/>' },
-    parrot: { middle: ring(111,104,17,44,'#dda467') + ring(306,102,21,50,'#a68abe'), finale: '<path d="M91 139q11-14 21-2m207-14q15 4 20 21" fill="none" stroke="#e3b065" stroke-width="5" stroke-linecap="round"/>' },
-    kangaroo: { middle: '<path d="M98 200q-13-21-19-19 3 14 17 20 4-19 15-21l-8 20m96 1q-9-20-17-18 3 11 13 20 8-17 19-20-4 13-16 20m126-1q-11-21-20-15 3 11 17 16 6-20 21-19-5 11-14 19" fill="#90a96b" stroke="#71915f" stroke-width="2"/>' },
-    dolphin: { intro: ripple(163,169,63), middle: ring(226,104,24,47,'#e9b56d'), finale: '<path d="M288 175q10-29 22-28m-18 29q23-8 32-1m-42 0q-8-16-20-20" fill="none" stroke="#e5f7ee" stroke-width="6" stroke-linecap="round"/>' + ripple(291,182,44) },
-    lion: { middle: '<path d="M102 163q13-11 22-7m-23 18q17-3 26 0" fill="none" stroke="#ecd69e" stroke-width="4" stroke-linecap="round"/>', finale: '<path d="m115 88-12-10m26-6-6-14m91 2 9-13m16 26 17-8" stroke="#e0b063" stroke-width="4" stroke-linecap="round"/>' },
+    giraffe: {
+      intro: butterfly,
+      middle: shower(flower, 8) + butterfly + burst(flower,116,210,4,1.35) + burst(flower,334,210,4,3.35),
+      finale: shower(flower) + butterfly,
+    },
+    monkey: {
+      intro: '<path d="M160-20Q155 92 249 134" stroke="#658f4f" fill="none" stroke-width="6"/>' + shower(leaf, 6),
+      middle: '<g class="monkey-vine"><path d="M207-20V19Q264 24 288 65" fill="none" stroke="#567c40" stroke-width="6" stroke-linecap="round"/><path d="M242 38q-14-2-18-14 13-1 18 14m15 17q11-14 22-10-3 12-22 10" fill="#9fc849"/></g>' +
+        burst(banana,87,116,3, .68,5) + burst(banana,355,112,3,2.18,5),
+      finale: shower(leaf, 9) + burst(star,215,116,3,1,9),
+    },
+    panda: {
+      intro: shower(leaf, 7),
+      middle: burst(leaf,325,200,4,1.55) + burst(leaf,115,200,4,3.55),
+      finale: shower(leaf) + burst(flower,215,142,3,1),
+    },
+    penguin: {
+      intro: shower(flake, 8),
+      middle: '<path d="M47 197q114-29 349 4m-311 13q177-18 259 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+        burst(flake,356,198,4,1.6) + burst(flake,94,198,4,3.6),
+      finale: shower(flake, 19) + burst(sparkle,218,204,2.5,1.9,11),
+    },
+    parrot: {
+      intro: shower(leaf, 6),
+      middle: ring(105,106,'#ef7051') + ring(345,105,'#985be5') + burst(sparkle,105,106,4,1) + burst(sparkle,345,105,4,3),
+      finale: shower(star, 10),
+    },
+    kangaroo: {
+      intro: '<g transform="translate(112 195)">' + flower + '</g>',
+      middle: [151,225,299].map((x,i) => `<g transform="translate(${x} 196)"><path d="M0 4q-23-8-20-22 15 2 20 19 5-16 20-18 0 15-20 21Z" fill="#699949"/><g transform="translate(0 -17)">${flower}</g></g>${burst(sparkle,x,183,4,.58+i*1.33,5)}`).join(''),
+      finale: shower(flower, 10),
+    },
+    snake: { intro: fireflies, middle: fireflies + burst(sparkle,100,155,4,1.65), finale: fireflies + shower(sparkle) },
+    lion: {
+      intro: burst('<circle r="10" fill="#f4d9ac"/>',209,215,4,2.1,9),
+      middle: '<g class="lion-ball"><circle r="22" fill="#fa7953" stroke="#bd4d40" stroke-width="3"/>' + star + '</g>',
+      finale: '<g class="roar-waves" fill="none" stroke="#fff5ae" stroke-width="6" stroke-linecap="round"><path d="M101 76q-19 25-2 51m-17-67q-33 42-3 80m197-75q20 20 8 45m11-64q33 31 12 75"/></g>' + shower(star),
+    },
   };
   const flowingWater = '<path d="M0 158Q56 146 115 160t130-1 205-6v85H0Z" fill="#a3cfd3"/><path d="M0 183q76-18 158-5t167 5 125-11v66H0Z" fill="#88b8c9"/><path d="M0 219q89-23 168-11t140 6 142-8v32H0Z" fill="#77aabb"/><path d="M18 177h54m271-9h65m-204 35h42m-209 16h26m285 4h28m-58-31h42" stroke="#daefe8" stroke-width="3" fill="none" stroke-linecap="round"/>';
   const environments = {
@@ -599,7 +661,7 @@ const ZooArt = (() => {
     panda: { food: [236,150], bite: [220,131], color: '#77a14d', shape: 'leaf' },
     penguin: { food: [165,125], bite: [212,96], color: '#66b9d8', shape: 'drop' },
     parrot: { food: [166,163], bite: [155,132], color: '#ba8555', shape: 'crumb' },
-    kangaroo: { food: [157,179], bite: [158,167], color: '#7fa34d', shape: 'straw' },
+    kangaroo: { food: [146,179], bite: [149,169], color: '#7fa34d', shape: 'straw' },
     snake: { food: [110,148], bite: [142,130], color: '#f5dfaf', shape: 'arc' },
     lion: { food: [209,183], bite: [65,187], color: '#d3a262', shape: 'dust' },
   };
@@ -610,24 +672,24 @@ const ZooArt = (() => {
       crumb: 'm-4-3 6-2 3 4-4 4-5-2Z', drop: 'M0-7Q9 3 2 5Q-6 7-4 0Z',
       arc: 'M-3 4Q3 0-2-5L0-7Q8 0 0 6Z', dust: 'M-6 2Q-8-3-3-5Q1-8 4-3Q10 1 5 4Q-1 7-6 2Z',
     }[shape];
+    const [hx, hy] = { elephant:[144,86], giraffe:[245,51], monkey:[282,66], panda:[287,66], penguin:[269,65], parrot:[248,69], kangaroo:[153,80], snake:[114,79], lion:[68,89] }[type];
     return `<g class="zoo-meal-effects" aria-hidden="true" pointer-events="none">
       <g transform="translate(${food})"><ellipse class="zoo-food-glint" rx="26" ry="12" fill="none" stroke="#fff0a3" stroke-width="3.5"/></g>
       <g transform="translate(${bite})" fill="${color}" stroke="#fff4dc" stroke-width="1.4">
         ${[[-34,-19,-38],[-17,-33,26],[10,-34,-18],[32,-16,54],[-32,9,-50]].map(([x,y,angle]) =>
           `<path class="zoo-bite-fragment" d="${particle}" style="--crumb-x:${x}px;--crumb-y:${y}px;--crumb-turn:${angle}deg"/>`).join('')}
       </g>
-      <g transform="translate(${bite[0]+27} ${bite[1]-32})"><g class="zoo-meal-heart">
-        <path d="M0 7C-21-4-13-18-3-12L0-9Q7-20 14-12Q22-3 0 7Z" fill="#e98578" stroke="#fff5db" stroke-width="2.3"/>
+      <g transform="translate(${hx} ${hy})"><g class="zoo-meal-heart">
+        ${burst(sparkle,0,0,4,0,5)}<path d="M0 7C-21-4-13-18-3-12L0-9Q7-20 14-12Q22-3 0 7Z" fill="#e98578" stroke="#fff5db" stroke-width="2.3"/>
         <path d="m18-13 2-5 1.5 5 5 1.5-5 2-1.5 5-2-5-5-2Z" fill="#ffdf85"/>
       </g></g>
     </g>`;
   }
-  function scene(type, preyId, { unlocked = false, feeding = false, interactive = false, label = '' } = {}) {
+  function scene(type, preyId, { unlocked = false, feeding = false, showing = false, interactive = false, label = '' } = {}) {
     const environment = environments[type];
     const prey = type === 'lion' && huntPrey[preyId];
-    const meal = food[type] || '';
-    const foodBehindAnimal = type === 'dolphin' || type === 'seal';
-    const layers = Object.entries(showProps[type] || {}).map(([phase, art]) => `<g class="zoo-show-layer" data-for-phase="${phase}">${art}</g>`).join('');
+    const meal = feeding && food[type] ? `<g class="zoo-serve">${food[type]}</g>` : '';
+    const layers = Object.entries(showing ? showProps[type] : {}).map(([phase, art]) => `<g class="zoo-show-layer" data-for-phase="${phase}">${art}</g>`).join('');
     const colors = terrainColors[type];
     return `<svg class="zoo-scene-art" viewBox="0 0 450 300" ${interactive ? `role="group" aria-label="${label}的生活场景"` : 'aria-hidden="true"'} focusable="false">
       <defs>
@@ -639,6 +701,7 @@ const ZooArt = (() => {
         <radialGradient id="zoo-shadow-${type}"><stop stop-color="#233e37" stop-opacity=".29"/><stop offset="1" stop-color="#233e37" stop-opacity="0"/></radialGradient>
         <linearGradient id="zoo-haze-${type}" x2="0" y2="1"><stop stop-color="${environment.sky[0]}" stop-opacity=".04"/><stop offset="1" stop-color="${environment.sky[1]}" stop-opacity=".28"/></linearGradient>
       </defs>
+      <g class="zoo-camera">
       <g class="zoo-layer-back" aria-hidden="true"><rect width="450" height="300" fill="url(#zoo-sky-${type})"/>
       ${environment.sun ? `<circle cx="${environment.sun[0]}" cy="${environment.sun[1]}" r="${environment.sun[2]}" fill="${environment.sun[3]}"/>` : ''}
       ${environment.forest ? '' : '<path d="M225 48q2-9 13-8 10-12 23-3 12-2 16 11ZM15 67q1-6 10-5 5-12 16-6 9-3 14 11Z" fill="#fffaf0" opacity=".7"/>'}
@@ -646,24 +709,28 @@ const ZooArt = (() => {
       <rect width="450" height="238" fill="url(#zoo-haze-${type})"/></g>
       <g class="zoo-layer-ground" aria-hidden="true">${depthGround(type)}${prey ? '' : depthFixtures(type)}</g>
       <g transform="translate(0 18)"><g class="zoo-roam">
+        ${layers}${prey || ''}
+        <g class="zoo-entrance">
         ${['parrot','monkey'].includes(type) ? '' : `<ellipse class="zoo-contact-shadow" cx="225" cy="209" rx="${type === 'elephant' ? 87 : 67}" ry="14" fill="url(#zoo-shadow-${type})" aria-hidden="true"/>`}
-        ${layers}${foodBehindAnimal ? meal : ''}${prey || ''}
         <g class="zoo-pet-trigger" ${interactive ? `role="button" tabindex="0" data-zoo-action="pet" aria-label="和${label}打招呼"` : 'aria-hidden="true"'}>
           ${interactive ? '<ellipse class="zoo-pet-target" cx="220" cy="130" rx="110" ry="103" fill="transparent"/>' : ''}
           <g class="zoo-animal-art" aria-hidden="true">${animals[type]}</g>
           <g class="zoo-touch-response" aria-hidden="true"><path d="M209 52q-12-13-21-3-7 10 21 25 28-15 21-25-9-10-21 3" fill="#eaa88a" stroke="#fff3df" stroke-width="2"/></g>
         </g>
-        ${foodBehindAnimal ? '' : meal}${prey ? huntForeground : ''}${props[type] || ''}
+        </g>
+        ${meal}${prey ? huntForeground : ''}
+        ${showing && type === 'parrot' ? '<g class="zoo-show-layer" data-for-phase="middle" fill="none" stroke-width="9"><path d="M117 36q31 9-24 140" stroke="#ef7051"/><path d="M357 35q31 9-24 140" stroke="#985be5"/></g>' : ''}
         ${feeding ? feedEffects(type) : ''}
       </g></g>
-      <g class="zoo-layer-front" aria-hidden="true">${depthForeground(type)}</g>
+      <g class="zoo-layer-front" aria-hidden="true">${depthForeground(type)}</g></g>
+      ${showing ? '<g class="zoo-applause">' + burst(star,70,215,4,0) + burst(star,380,215,4,0) + '</g>' : ''}
       ${unlocked ? '' : '<g class="zoo-scene-lock" transform="translate(399 263)" aria-hidden="true"><circle r="22" fill="#fff8e8" stroke="#d8c9a5" stroke-width="2"/><path d="M-7-3v-6a7 7 0 0 1 14 0v6" fill="none" stroke="#9b8e6e" stroke-width="3"/><rect x="-11" y="-4" width="22" height="18" rx="4" fill="#c8b17b"/><path d="M0 2v5" stroke="#fff9e6" stroke-width="3" stroke-linecap="round"/></g>'}
     </svg>`;
   }
   const thumbnailBounds = {
-    elephant: '100 81 244 134', giraffe: '146 12 172 202', seal: '108 90 230 106', monkey: '153 47 157 156',
-    panda: '158 43 132 170', penguin: '138 42 158 172', parrot: '124 45 153 185',
-    kangaroo: '169 39 171 172', dolphin: '118 58 223 127', snake: '115 88 233 128', lion: '115 36 244 176',
+    elephant: '100 70 244 145', giraffe: '146 12 172 202', seal: '108 90 230 106', monkey: '153 36 157 167',
+    panda: '158 43 132 170', penguin: '138 34 158 180', parrot: '124 45 153 185',
+    kangaroo: '169 39 171 172', dolphin: '118 58 223 127', snake: '115 88 233 128', lion: '105 36 254 176',
   };
   function thumbnail(type) {
     return `<svg class="zoo-animal-thumb" viewBox="${thumbnailBounds[type]}" aria-hidden="true" focusable="false">${animals[type]}</svg>`;

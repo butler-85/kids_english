@@ -65,6 +65,17 @@ body[data-screen="farm"] [data-screen="farm"].screen.active { position: relative
 .business-heading > button { flex-shrink: 0; width: 44px; height: 44px; border: 0; background: #eeefdf; color: #72815d; border-radius: 50%; font-size: 28px; }
 .business-tip { background: #f1f0df; border-radius: 14px; padding: 14px; margin-bottom: 0; }
 .inventory-heading { font-size: 15px; margin: 22px 0 13px; }
+.farm-product { width: 1.25em; height: 1.25em; vertical-align: middle; pointer-events: none; }
+.product-grades { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; font-size: 13px; }
+.product-grades b, .product-notice { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.product-grades .farm-product { font-size: 16px; }
+.product-notice { font-size: clamp(16px, 4.5vw, 22px); color: #415e66; }
+.product-notice .farm-product { font-size: 1.45em; }
+.toast:has(.product-notice) { padding: 10px 16px; pointer-events: none; }
+[data-grade="rare"] { color: #935009; }
+[data-grade="top"] { color: #7744ae; }
+.farm-ground-item[data-grade="rare"]::before { background: #ffcc50; box-shadow: 0 -15px 16px 6px #fff698; }
+.farm-ground-item[data-grade="top"]::before { background: #b78df6; box-shadow: 0 -15px 16px 6px #ffe4ff; }
 .inventory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .inventory-grid article { display: flex; align-items: center; flex-direction: column; gap: 8px; padding: 17px 10px; background: #f0f0e2; border-radius: 17px; font-size: 13px; }
 .inventory-grid article > span { font-size: 35px; }

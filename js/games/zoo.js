@@ -1,15 +1,15 @@
 /* Zoo admissions and activities share the current child's farm wallet. */
 const Zoo = (() => {
   const ANIMALS = {
-    elephant: { name: '大象', english: 'Elephant', food: '干草', feedIcon: '🌾', performance: '大象喷泉', acts: ['长鼻吸水', '喷出弧形水柱', '彩虹水幕'], prices: { admit: 360, feed: 12, show: 24 } },
-    giraffe: { name: '长颈鹿', english: 'Giraffe', food: '树叶', feedIcon: '🍃', performance: '草原巡游', acts: ['探头张望', '轻步走过草地', '低头谢幕'], prices: { admit: 520, feed: 16, show: 32 } },
-    monkey: { name: '猴子', english: 'Monkey', food: '香蕉', feedIcon: '🍌', performance: '林间荡秋千', acts: ['攀上树枝', '抓住藤蔓摆荡', '坐回树枝挥手'], prices: { admit: 360, feed: 20, show: 40 } },
-    panda: { name: '熊猫', english: 'Panda', food: '竹叶', feedIcon: '🎋', performance: '竹林翻滚', acts: ['抱起竹枝', '圆滚滚地翻身', '坐稳挥爪'], prices: { admit: 840, feed: 22, show: 46 } },
-    penguin: { name: '企鹅', english: 'Penguin', food: '小鱼', feedIcon: '🐟', performance: '冰坡滑行', acts: ['摇摇摆摆上场', '趴下滑过冰坡', '跳起展开翅膀'], prices: { admit: 480, feed: 24, show: 52 } },
-    parrot: { name: '鹦鹉', english: 'Parrot', food: '果仁', feedIcon: '🌰', performance: '彩环飞行', acts: ['站在枝头展翅', '飞过彩色圆环', '落回枝头'], prices: { admit: 540, feed: 26, show: 58 } },
-    kangaroo: { name: '袋鼠', english: 'Kangaroo', food: '嫩草', feedIcon: '🌿', performance: '草地三连跳', acts: ['蹲低准备', '越过三丛草', '站稳摆尾'], prices: { admit: 1200, feed: 28, show: 64 } },
-    snake: { name: '蛇', english: 'Snake', food: '鸟蛋', feedIcon: '🥚', performance: '岩石探险', acts: ['从草丛里探头', '蜿蜒滑过岩石', '盘起身子吐信'], prices: { admit: 680, feed: 32, show: 72 } },
-    lion: { name: '狮子', english: 'Lion', performance: '狮王登台', acts: ['踏上岩台', '伏身伸懒腰', '抬头抖动鬃毛'], prices: { admit: 1520, feed: 36, show: 80 } },
+    elephant: { name: '大象', english: 'Elephant', food: '干草', feedIcon: '🌾', performance: '大象喷泉', acts: ['长鼻吸水', '双层喷泉', '彩虹水幕'], prices: { admit: 360, feed: 12, show: 24 } },
+    giraffe: { name: '长颈鹿', english: 'Giraffe', food: '树叶', feedIcon: '🍃', performance: '草原追蝶', acts: ['蝴蝶来啦', '花丛追逐赛', '蝴蝶落鼻尖'], prices: { admit: 520, feed: 16, show: 32 } },
+    monkey: { name: '猴子', english: 'Monkey', food: '香蕉', feedIcon: '🍌', performance: '林间荡秋千', acts: ['跳上树藤', '荡秋千摘香蕉', '翻身挥手'], prices: { admit: 360, feed: 20, show: 40 } },
+    panda: { name: '熊猫', english: 'Panda', food: '竹叶', feedIcon: '🎋', performance: '竹林翻滚', acts: ['挥舞竹竿', '左右翻滚', '踢腿挥爪'], prices: { admit: 840, feed: 22, show: 46 } },
+    penguin: { name: '企鹅', english: 'Penguin', food: '小鱼', feedIcon: '🐟', performance: '冰坡滑行', acts: ['摇摆热身', '冰面漂移', '雪花空翻'], prices: { admit: 480, feed: 24, show: 52 } },
+    parrot: { name: '鹦鹉', english: 'Parrot', food: '果仁', feedIcon: '🌰', performance: '彩环飞行', acts: ['展翅热身', '穿越双环', '盘旋落枝'], prices: { admit: 540, feed: 26, show: 58 } },
+    kangaroo: { name: '袋鼠', english: 'Kangaroo', food: '嫩草', feedIcon: '🌿', performance: '草地三连跳', acts: ['宝宝探头', '飞越三朵花', '母子摇摆舞'], prices: { admit: 1200, feed: 28, show: 64 } },
+    snake: { name: '蛇', english: 'Snake', food: '鸟蛋', feedIcon: '🥚', performance: '萤火虫之夜', acts: ['萤火虫亮了', '蜿蜒追光', '盘起跳舞'], prices: { admit: 680, feed: 32, show: 72 } },
+    lion: { name: '狮子', english: 'Lion', performance: '狮王登台', acts: ['跃上岩台', '扑打星星球', '狮王大吼'], prices: { admit: 1520, feed: 36, show: 80 } },
   };
   const LION_PREY = [
     { id: 'rabbit', name: '兔子', icon: '🐇' },
@@ -33,15 +33,15 @@ const Zoo = (() => {
   };
   // [sound, repeat interval in seconds], matched to the motion in each act.
   const SHOW_CUES = {
-    elephant: [['gulp', 2.7], ['water', 2.2], ['water', 3.2]],
-    giraffe: [['leaves', 3], ['steps', 2], ['leaves', 3.2]],
-    monkey: [['steps', 2.2], ['swoosh', 1.8], ['chatter', 2]],
-    panda: [['leaves', 2.7], ['roll', 3.8], ['chatter', 2.8]],
-    penguin: [['steps', 1.4], ['ice', 4], ['wings', 2.3]],
-    parrot: [['wings', 2.6], ['wings', 1.84], ['chirp', 2.7]],
+    elephant: [['gulp', 2.7], ['water', 2.2], ['water', 2.2]],
+    giraffe: [['leaves', 3], ['steps', 1.33], ['leaves', 3.2]],
+    monkey: [['steps', 2.2], ['swoosh', 1.5], ['chatter', 2]],
+    panda: [['leaves', 2.7], ['roll', 2], ['chatter', 2.8]],
+    penguin: [['steps', 1.4], ['ice', 2], ['wings', 2.5]],
+    parrot: [['wings', 2.6], ['wings', 2], ['chirp', 2.7]],
     kangaroo: [['leaves', 2.8], ['bounds', 4], ['steps', 2]],
     snake: [['hiss', 3], ['leaves', 1.6], ['hiss', 3]],
-    lion: [['steps', 1.65], ['rumble', 3.5], ['rumble', 2.8]],
+    lion: [['steps', 1.65], ['bounce', 2], ['roar', 2.5]],
   };
   const animalIds = Object.keys(ANIMALS);
   const coins = amount => `<span class="zoo-coins"><span class="coin-icon" aria-hidden="true">●</span> ${amount}<small>金币</small></span>`;
@@ -132,8 +132,9 @@ const Zoo = (() => {
       <button class="zoo-listen" data-zoo-action="listen" aria-label="听${animal.name}的英文名称">🔊</button>
     </div>
     <div class="zoo-stage" data-animal="${selected}" data-unlocked="${resident}" data-activity="${activity}" ${feeding ? `style="--zoo-feed-time: ${feedDuration(prey)}ms"` : ''}>
-      ${ZooArt.scene(selected, feeding ? prey?.id : undefined, { unlocked: resident, feeding, interactive: resident && !activity, label: animal.name })}
+      ${ZooArt.scene(selected, feeding ? prey?.id : undefined, { unlocked: resident, feeding, showing: activity === 'show', interactive: resident && !activity, label: animal.name })}
       ${resident && !activity ? '<span class="zoo-touch-cue" aria-hidden="true">👆</span>' : ''}
+      ${activity === 'show' ? '<button class="zoo-cheer" data-zoo-action="cheer" aria-label="给' + animal.name + '鼓掌，免费加油">👏 加油</button>' : ''}
     </div>
     ${activity === 'show' ? `<div class="zoo-timeline">
       <div class="zoo-timeline-label"><b id="zoo-show-act" role="status"></b><span id="zoo-show-time" aria-hidden="true">0 / ${SHOW_DURATION} 秒</span></div>
@@ -265,6 +266,10 @@ const Zoo = (() => {
     if (sound) Sound.zooCue(sound);
   }
   function updateShow(show, seconds) {
+    if (show.cheerUntil && seconds >= show.cheerUntil) {
+      delete show.stage.dataset.cheering;
+      show.cheerUntil = 0;
+    }
     if (seconds >= SHOW_DURATION) {
       stopPlayback();
       finishActivity('show', '表演结束');
@@ -297,6 +302,12 @@ const Zoo = (() => {
     if (action === 'farm') { App.show('farm'); return; }
     if (action === 'words') { App.show('words'); return; }
     if (action === 'listen') { Sound.speak(ANIMALS[selected].english); return; }
+    if (action === 'cheer' && playback && activity === 'show' && !playback.stage.dataset.cheering) {
+      playback.cheerUntil = playback.elapsed / 1000 + 1.1;
+      playback.stage.dataset.cheering = 'true';
+      Sound.zooCue('cheer');
+      return;
+    }
     if (activity) return;
     if (action === 'pet') { greet(); return; }
     if (id) {

@@ -215,5 +215,37 @@ const FarmArt = (() => {
     <g class="watering-splash" fill="none" stroke="#cfedfa" stroke-width="2.4" stroke-linecap="round">
       <path d="m48 55-5-4m24 2 5-4"/><ellipse cx="57" cy="58" rx="14" ry="3.5"/>
     </g></svg>`;
-  return { animal, landscape, crop, watering };
+  // Every copy gets its own paint server, including the copies in hidden panels.
+  let productId = 0;
+  const products = {
+    wool: `<path d="M12 47C1 45 2 30 10 27Q8 15 20 15C26 3 43 6 45 17Q58 16 56 29C66 39 56 51 48 50Q42 60 32 54Q19 61 12 47Z"/>
+      <path d="M11 28q9-6 12 3m-9 16q-3-8 5-9m15 15q-3-7 4-9m9 6q5-8-2-13m-18-15c12-10 20 8 9 11-6 2-8-6-2-6" fill="none" opacity=".65"/> `,
+    egg: `<path d="M32 5C18 5 10 30 10 38a22 21 0 0 0 44 0C54 30 46 5 32 5Z"/>
+      <path d="M20 30q2-9 8-14" fill="none" stroke="white" stroke-width="5"/>`,
+    pearl: `<circle cx="32" cy="33" r="25"/><path d="M15 37q8 24 31 11" stroke="none" fill="#9288e1" opacity=".32"/>
+      <path d="M16 28q2-9 12-12" stroke="white" stroke-width="5" fill="none"/><circle cx="36" cy="15" r="2" fill="white" stroke="none"/>`,
+    honey: `<path d="M14 20Q-2 43 16 56Q32 61 48 56Q66 43 50 20Z"/>
+      <path d="M13 16h38v10q-3 9-9 3-5-5-6 4c-1 10-11 9-11-1q0-9-6-5-9 6-6-11Z" fill="#f8ad30" stroke="#b36a28" stroke-width="2.5"/>
+      <rect x="10" y="7" width="44" height="12" rx="5" fill="#ffedba" stroke="#ac713f"/><path d="M16 35q-2 6 2 11" stroke="#fff" fill="none"/>`,
+    milk: `<path d="M21 13v9q0 4-6 10v20q0 7 7 7h20q7 0 7-7V32q-6-6-6-10v-9" fill="#daeff8"/>
+      <path d="M15 33q8-5 17 0t17 0v19q0 7-7 7H22q-7 0-7-7Z"/>
+      <rect x="18" y="5" width="28" height="11" rx="4" fill="#88c6e5" stroke="#437598"/>
+      <path d="M22 38v11" stroke="white"/><path d="M35 37q12 14 0 15-12-1 0-15Z" fill="#75b2de" stroke="none"/>`,
+  };
+  // 不传品质时仅画物品本身，用于尚未收获的产物和订单。
+  function product(key, quality) {
+    const id = 'produce-' + ++productId;
+    const [edge, colors] = quality === 'top' ? ['#7253ab', ['#ff7a96','#ffb747','#ffef7a','#58dfb1','#62b9ff','#c386ff']]
+      : quality === 'rare' ? ['#b97513', ['#fff6ab','#ffda38','#f49d09']]
+      : key === 'honey' ? ['#9f6934', ['#fffce4','#fff5c7','#e3bb87']]
+      : ['#8194ae', ['#fff','#fff','#d0e2f0']];
+    const sparkle = '<path d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9Z" fill="#fffad7" stroke="' + edge + '" stroke-width="2"/>';
+    return `<svg class="farm-product"${quality ? ` data-quality="${quality}"` : ''} viewBox="0 0 64 64" aria-hidden="true">
+      <defs><linearGradient id="${id}" x2=".55" y2="1">${colors.map((c,i) => `<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient></defs>
+      <g fill="url(#${id})" stroke="${edge}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${products[key]}</g>
+      ${quality && quality !== 'normal' ? '<g transform="translate(53 11)">'+sparkle+'</g>' : ''}
+      ${quality === 'top' ? '<g transform="translate(10 48) scale(.8)">'+sparkle+'</g>' : ''}
+    </svg>`;
+  }
+  return { animal, landscape, crop, watering, product };
 })();

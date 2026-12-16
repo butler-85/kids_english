@@ -22,19 +22,28 @@ const WordPractice = (() => {
   };
   function rewardStatus(f, now = Date.now()) {
     const day = dayKey(now), saved = f.wordPractice?.daily;
-    const rounds = saved?.day >= day ? saved.rounds : [];
-    const completed = Math.min(REWARDS.length, rounds?.length || 0);
-    return { day, completed, earned: (rounds || []).reduce((sum, r) => sum + r.coins, 0), next: saved?.day > day ? 0 : REWARDS[completed] || 0 };
+    const rounds = saved?.day >= day && Array.isArray(saved.rounds) ? saved.rounds : [];
+    const completed = Math.min(REWARDS.length, rounds.length);
+    return { day, completed, claimed: rounds.map(r => r.mode), earned: rounds.reduce((sum, r) => sum + r.coins, 0), next: saved?.day > day ? 0 : REWARDS[completed] || 0 };
+  }
+  function available(status, mode) {
+    return status.next > 0 && !status.claimed.includes(mode);
+  }
+  function rewardAmount(status, round) {
+    const deductions = Number.isSafeInteger(round.deductions) ? Math.max(0, round.deductions) : 0;
+    return Math.max(0, status.next - deductions);
   }
   function claimRound(f, round, now = Date.now()) {
     const status = rewardStatus(f, now);
-    if (!round?.id || !MODES[round.mode] || round.solved !== ROUND_LENGTH || !status.next) return { ...status, coins: 0 };
+    if (!round?.id || !Object.hasOwn(MODES, round.mode) || round.solved !== ROUND_LENGTH || !available(status, round.mode)) return { ...status, coins: 0 };
     if (f.wordPractice?.daily?.rounds?.some(r => r.id === round.id)) return { ...status, coins: 0 };
     const learning = f.wordPractice ||= { words: {} };
-    if (learning.daily?.day !== status.day) learning.daily = { day: status.day, rounds: [] };
-    learning.daily.rounds.push({ id: round.id, mode: round.mode, coins: status.next });
-    f.coins += status.next;
-    return { ...rewardStatus(f, now), coins: status.next };
+    if (learning.daily?.day !== status.day || !Array.isArray(learning.daily.rounds)) learning.daily = { day: status.day, rounds: [] };
+    // Even an empty chest counts. Older saves may already have spent multiple slots on one mode.
+    const coins = rewardAmount(status, round);
+    learning.daily.rounds.push({ id: round.id, mode: round.mode, coins });
+    f.coins += coins;
+    return { ...rewardStatus(f, now), coins, opened: true };
   }
   function wordStats(f, word, mode) { return f.wordPractice?.words?.[word]?.[mode] || { solved: 0, independent: 0, wrong: 0 }; }
   function recordWord(f, word, mode, mistakes, helped) {
@@ -73,20 +82,30 @@ const WordPractice = (() => {
     box.innerHTML = `<button class="word-home-entry" aria-label="单词探险，听词找图、看图拼词、听词拼写，今天还有 ${3 - status.completed} 个奖励宝箱">${chest(status.completed === 3)}<span><strong>单词探险</strong><small>🔊 → 🧩 → 🦒</small></span><span class="word-home-reward">${status.next ? coin(status.next) : '✓ ✓ ✓'}<small>${status.next ? '下一箱' : '今日已领'}</small></span><span aria-hidden="true">›</span></button>`;
     box.querySelector('button').onclick = () => App.show('words');
   }
+  function bindDestination(container) {
+    const button = container.querySelector('[data-word-destination]');
+    const unlocked = Store.albumComplete();
+    button.dataset.wordAction = unlocked ? 'zoo' : 'stickers';
+    button.textContent = unlocked ? '🦒 去动物园' : '⭐ 我的贴纸';
+    button.onclick = () => App.show(button.dataset.wordAction);
+    return button;
+  }
   function renderMenu() {
     round = null;
     const status = rewardStatus(Store.farm()); displayDay = status.day;
-    root().innerHTML = `<header class="word-heading"><h1>单词探险</h1><button class="icon-button" data-word-action="guide" aria-label="听单词探险的玩法">🔊</button></header><section class="word-treasure"><div class="word-treasure-heading"><h2>${status.next ? '玩一轮，开一箱' : '今天的宝箱都打开啦'}</h2><span class="word-wallet" aria-label="现有 ${Store.farm().coins} 金币">${coin(Store.farm().coins)}</span></div>${rewardStrip(status)}<p class="word-treasure-note">${status.next ? '每轮 6 题 · 三种玩法任选 · 最多 400 金币 / 天' : '还想玩可以继续练习，金币宝箱明天再来。'}</p></section><div class="word-mode-grid">${Object.entries(MODES).map(([id, mode]) => `<button class="word-mode-card" data-word-mode="${id}"><span class="word-mode-art">${GameUI.character(mode.friend)}<i aria-hidden="true">${mode.icon}</i></span><strong>${mode.title}</strong><span class="word-mode-cue" aria-hidden="true">${mode.cue}</span></button>`).join('')}</div><p class="word-parent-note">拼词先从 3–4 个字母开始，独立答对 8 题后加入 5–6 字母词。遇到困难可以看提示，收起后再自己拼。</p><button class="word-zoo-link" data-word-action="zoo">🦒 去动物园</button>`;
+    root().innerHTML = `<header class="word-heading"><h1>单词探险</h1><button class="icon-button" data-word-action="guide" aria-label="听单词探险的玩法">🔊</button></header><section class="word-treasure"><div class="word-treasure-heading"><h2>${status.next ? '三种玩法，三个宝箱' : '今天的宝箱都打开啦'}</h2><span class="word-wallet" aria-label="现有 ${Store.farm().coins} 金币">${coin(Store.farm().coins)}</span></div>${rewardStrip(status)}<p class="word-treasure-note">${status.next ? '每轮 6 题 · 每种每天一箱 · 最多 400 金币/天' : '还想玩可以继续练习，金币宝箱明天再来。'}</p></section><div class="word-mode-grid">${Object.entries(MODES).map(([id, mode]) => `<button class="word-mode-card" data-word-mode="${id}"><span class="word-mode-art">${GameUI.character(mode.friend)}<i aria-hidden="true">${mode.icon}</i></span><strong>${mode.title}</strong><span class="word-mode-cue" aria-hidden="true">${mode.cue}</span><small class="word-mode-status">${available(status, id) ? '🎁 可开宝箱' : '✓ 仅练习'}</small></button>`).join('')}</div><p class="word-parent-note">拼词先从 3–4 个字母开始，独立答对 8 题后加入 5–6 字母词。每次提示或拼错，本轮奖励减 1 金币，最低为 0。拼错后的提示只算一次。</p><button class="word-zoo-link" data-word-destination></button>`;
     root().querySelectorAll('[data-word-mode]').forEach(button => button.onclick = () => start(button.dataset.wordMode));
     root().querySelector('[data-word-action="guide"]').onclick = guide;
-    root().querySelector('[data-word-action="zoo"]').onclick = () => App.show('zoo');
+    bindDestination(root());
   }
-  function guide() { Sound.guide('玩单词游戏，完成一轮就能打开一个金币宝箱。每天有三个宝箱。答错没关系，也可以请小伙伴帮忙。选一个游戏试试吧！'); }
+  function guide() { Sound.guide('每种游戏每天可以开一个宝箱，玩完六题就能打开。看提示或拼错一次，宝箱少一个金币。钱包里的金币不会少哦！'); }
   function enter() {
     renderMenu(); guide();
     clearInterval(ticker);
     ticker = setInterval(() => {
-      if (!document.hidden && !round && displayDay !== dayKey(Date.now())) renderMenu();
+      if (document.hidden || displayDay === dayKey(Date.now())) return;
+      if (!round) renderMenu();
+      else if (current(round) && !round.done) updateBonus(round);
     }, 1000);
   }
   function leave() { round = null; clearInterval(ticker); ticker = null; }
@@ -94,7 +113,7 @@ const WordPractice = (() => {
     if (!MODES[mode]) return;
     Sound.stop(); document.getElementById('overlay-root').innerHTML = '';
     lastMode = mode;
-    round = { id: Date.now().toString(36) + '-' + (++sequence) + '-' + Math.random().toString(36).slice(2), profile: Store.profileId, mode, words: chooseWords(Store.farm(), mode), index: 0, solved: 0, busy: true };
+    round = { id: Date.now().toString(36) + '-' + (++sequence) + '-' + Math.random().toString(36).slice(2), profile: Store.profileId, mode, words: chooseWords(Store.farm(), mode), index: 0, solved: 0, deductions: 0, busy: true };
     question();
   }
   function speakWord(token = round, explicit = false) {
@@ -102,13 +121,29 @@ const WordPractice = (() => {
     if (explicit && Sound.muted) document.getElementById('btn-mute').click();
     Sound.speak(token.target.word, { once: true });
   }
+  function updateBonus(token, deduct = false) {
+    const status = rewardStatus(Store.farm());
+    const el = root().querySelector('.word-round-bonus');
+    displayDay = status.day;
+    if (deduct) token.deductions++;
+    if (!available(status, token.mode)) {
+      el.removeAttribute('aria-label');
+      el.textContent = '仅练习';
+      return;
+    }
+    const amount = rewardAmount(status, token);
+    el.innerHTML = '🎁 ' + coin(amount);
+    el.setAttribute('aria-label', '本轮剩余奖励 ' + amount + ' 金币');
+    if (deduct && token.deductions <= status.next) el.insertAdjacentHTML('beforeend', '<i aria-hidden="true">−1</i>');
+  }
   function question() {
     const token = round;
     if (!current(token)) return;
     if (token.index === ROUND_LENGTH) { finish(token); return; }
     token.target = token.words[token.index]; token.mistakes = 0; token.helped = false; token.hint = false; token.busy = false;
-    const w = token.target, mode = MODES[token.mode], status = rewardStatus(Store.farm());
-    root().innerHTML = `<header class="word-heading"><button class="icon-button" data-word-action="menu" aria-label="返回单词玩法，放弃本轮未完成的宝箱进度">←</button><h1>${mode.title}</h1><span class="word-round-bonus" aria-label="完成本轮${status.next ? '额外获得 ' + status.next + ' 金币' : '继续练习，今天的额外金币已领完'}">${status.next ? '🎁 ' + coin(status.next) : '⭐'}</span></header><div class="word-progress" aria-label="已完成 ${token.index} / ${ROUND_LENGTH} 题">${Array.from({ length: ROUND_LENGTH }, (_, i) => `<span class="${i < token.index ? 'done' : i === token.index ? 'current' : ''}" aria-hidden="true">${i < token.index ? '★' : i + 1}</span>`).join('')}<span aria-hidden="true">🎁</span></div><section class="word-board" data-word-kind="${token.mode}"><div id="word-task"></div><div id="word-feedback" class="word-feedback" role="status" aria-label="${mode.guide}">${mode.cue}</div></section>`;
+    const w = token.target, mode = MODES[token.mode];
+    root().innerHTML = `<header class="word-heading"><button class="icon-button" data-word-action="menu" aria-label="返回单词玩法，放弃本轮未完成的宝箱进度">←</button><h1>${mode.title}</h1><span class="word-round-bonus" role="status" aria-live="polite"></span></header><div class="word-progress" aria-label="已完成 ${token.index} / ${ROUND_LENGTH} 题">${Array.from({ length: ROUND_LENGTH }, (_, i) => `<span class="${i < token.index ? 'done' : i === token.index ? 'current' : ''}" aria-hidden="true">${i < token.index ? '★' : i + 1}</span>`).join('')}<span aria-hidden="true">🎁</span></div><section class="word-board" data-word-kind="${token.mode}"><div id="word-task"></div><div id="word-feedback" class="word-feedback" role="status" aria-label="${mode.guide}">${mode.cue}</div></section>`;
+    updateBonus(token);
     root().querySelector('[data-word-action="menu"]').onclick = () => { Sound.stop(); renderMenu(); };
     const task = document.getElementById('word-task');
     if (token.mode === 'listen') {
@@ -155,6 +190,8 @@ const WordPractice = (() => {
   }
   function showHint(token, incorrect = false) {
     if (!current(token) || token.busy || token.hint) return;
+    // Both a requested hint and the correction after a miss enter here exactly once.
+    updateBonus(token, true);
     token.helped = token.hint = true;
     root().querySelectorAll('[data-word-letter], .word-spell-tools button, [data-word-action="listen"]').forEach(button => button.disabled = true);
     root().querySelector('.word-answer').hidden = !incorrect;
@@ -186,9 +223,9 @@ const WordPractice = (() => {
     token.mistakes++;
     Sound.sfx('wrong');
     if (button) {
-      feedback('💛 🔊 ↻', '再听一听，改一改，答错不扣金币');
+      feedback('💛 🔊 ↻', '再听一听，改一改');
       button.classList.add('word-retry'); App.after(() => button.classList.remove('word-retry'), 500);
-      if (token.mistakes >= 2) { token.helped = true; root().querySelector(`[data-word-choice="${token.target.word}"]`).classList.add('word-gentle-hint'); }
+      if (token.mistakes === 2) { updateBonus(token, true); token.helped = true; root().querySelector(`[data-word-choice="${token.target.word}"]`).classList.add('word-gentle-hint'); }
       Sound.speak(token.target.word, { now: false, dedupe: true });
     } else showHint(token, true);
   }
@@ -211,14 +248,16 @@ const WordPractice = (() => {
     token.done = true;
     let reward;
     Store.farm(f => reward = claimRound(f, token));
+    const summary = reward.opened
+      ? (reward.coins ? '金币已放进你的钱包' : '本轮奖励已减到 0，钱包里的金币没有减少')
+      : reward.next ? '这个玩法今天已开过宝箱，换个玩法再开一箱吧' : '今天的宝箱已开完，明天还有新宝箱';
     const overlay = document.getElementById('overlay-root');
-    overlay.innerHTML = `<div class="play-win-backdrop"><section class="play-win word-win" role="dialog" aria-modal="true" aria-labelledby="play-win-title">${chest(true, true)}<h2 id="play-win-title">这一轮完成啦！</h2><div class="word-win-coins" role="status">${reward.coins ? '+ ' + coin(reward.coins) : '✨ 又学会了一轮'}</div><div class="word-learned-list">${token.words.map(w => `<span lang="en">${w.word}</span>`).join('')}</div><p>${reward.coins ? '金币已放进你的钱包' : '今天的金币宝箱已领完，明天还有新宝箱'}</p><div class="word-win-actions"><button data-word-action="again">↻ 再玩一轮</button><button data-word-action="zoo">🦒 去动物园</button><button data-word-action="menu">🎁 换个玩法</button></div></section></div>`;
+    overlay.innerHTML = `<div class="play-win-backdrop"><section class="play-win word-win" role="dialog" aria-modal="true" aria-labelledby="play-win-title">${reward.opened ? chest(true, true) : '⭐'}<h2 id="play-win-title">这一轮完成啦！</h2><div class="word-win-coins" role="status">${reward.opened ? '+ ' + coin(reward.coins) : '✨ 又学会了一轮'}</div><div class="word-learned-list">${token.words.map(w => `<span lang="en">${w.word}</span>`).join('')}</div><p>${summary}</p><div class="word-win-actions"><button data-word-action="again">↻ 再练一轮</button><button data-word-destination></button><button data-word-action="menu">🎁 换个玩法</button></div></section></div>`;
     overlay.querySelector('[data-word-action="again"]').onclick = () => start(lastMode);
-    overlay.querySelector('[data-word-action="zoo"]').onclick = () => App.show('zoo');
     overlay.querySelector('[data-word-action="menu"]').onclick = () => { Sound.stop(); overlay.innerHTML = ''; renderMenu(); };
-    overlay.querySelector('[data-word-action="zoo"]').focus();
+    bindDestination(overlay).focus();
     Confetti.celebrate(); Sound.sfx('win');
-    Sound.guide(reward.coins ? `真棒！完成了单词练习，宝箱里的 ${reward.coins} 个金币已经放进钱包啦！` : '真棒！又完成了一轮单词练习。今天的金币宝箱已经领完了。');
+    Sound.guide(reward.coins ? `真棒！完成了单词练习，宝箱里的 ${reward.coins} 个金币已经放进钱包啦！` : '真棒！又完成了一轮单词练习。' + summary);
   }
   return { enter, leave, renderHome, start, WORDS, MODES, REWARDS, ROUND_LENGTH, rewardStatus, claimRound, recordWord, chooseWords,
     state: () => round ? { id: round.id, mode: round.mode, target: round.target?.word, index: round.index, solved: round.solved, busy: round.busy, hint: round.hint, done: !!round.done, answer: round.spelling?.answer || '' } : null };

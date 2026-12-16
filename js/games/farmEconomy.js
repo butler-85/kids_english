@@ -45,12 +45,18 @@ const FarmEconomy = (() => {
     nut: { name: '坚果', word: 'nut', icon: '🌰', price: 2, seed: 2 },
     bean: { name: '豆子', word: 'bean', icon: '🫘', price: 3, seed: 4 },
     corn: { name: '玉米', word: 'corn', icon: '🌽', price: 5, seed: 6 },
-    egg: { name: '鸡蛋', word: 'egg', icon: '🥚', price: 3 },
-    honey: { name: '蜂蜜', word: 'honey', icon: '🍯', price: 5 },
-    pearl: { name: '珍珠', word: 'pearl', icon: '⚪', price: 6 },
-    milk: { name: '牛奶', word: 'milk', icon: '🥛', price: 8 },
-    wool: { name: '羊毛', word: 'wool', icon: '🧶', price: 8 },
+    egg: { name: '鸡蛋', word: 'egg', price: 3 },
+    honey: { name: '蜂蜜', word: 'honey', price: 5 },
+    pearl: { name: '珍珠', word: 'pearl', price: 6 },
+    milk: { name: '牛奶', word: 'milk', price: 8 },
+    wool: { name: '羊毛', word: 'wool', price: 8 },
   };
+  const QUALITY = { normal: '普通', rare: '稀有', top: '顶级' };
+  function rollQuality() {
+    const roll = Math.random();
+    // 同一次抽取决定品质，普通 75%、金色 20%、彩虹 5%。
+    return roll < .75 ? 'normal' : roll < .95 ? 'rare' : 'top';
+  }
   const PRODUCERS = {
     chick: { item: 'egg', legacyMinutes: 3 }, hen: { item: 'egg', legacyMinutes: 3 },
     bee: { item: 'honey', legacyMinutes: 5 }, shell: { item: 'pearl' },
@@ -152,12 +158,12 @@ const FarmEconomy = (() => {
         (!producer.action && clock.pending > 0 && (b.groundProducts?.[a.uid]?.count || 0) < groundCapacity(b));
     });
   }
-  function appendGroundUnits(b, drop, count) {
+  function appendGroundUnits(b, drop, count, qualities = []) {
     const used = new Set(Object.values(b.groundProducts || {}).filter(d => d.item === drop.item).flatMap(d => (d.units || []).map(u => u.slot)));
     let slot = 0;
     for (let i = 0; i < count; i++) {
       while (used.has(slot)) slot++;
-      drop.units.push({ id: b.nextGroundId = (b.nextGroundId || 0) + 1, slot });
+      drop.units.push({ id: b.nextGroundId = (b.nextGroundId || 0) + 1, slot, quality: qualities[i] || 'normal' });
       used.add(slot);
     }
   }
@@ -168,12 +174,15 @@ const FarmEconomy = (() => {
       if (drop.units.length < drop.count) appendGroundUnits(b, drop, drop.count - drop.units.length);
     }
   }
-  function addGroundProduct(b, uid, item, count) {
+  function releaseProducts(b, uid, item, count) {
     normalizeGroundProducts(b);
     const drops = b.groundProducts ||= {};
     const drop = drops[uid] ||= { item, count: 0, units: [] };
-    appendGroundUnits(b, drop, count);
+    const clock = b.production[uid];
+    appendGroundUnits(b, drop, count, clock.qualities?.splice(0, count));
+    clock.pending -= count;
     drop.count += count;
+    return drop.units[drop.units.length - 1];
   }
   function migrateProduction(f, a, old, producer, now) {
     const b = ensure(f), day = careDay(now);
@@ -191,6 +200,7 @@ const FarmEconomy = (() => {
   }
   function syncProducers(f, now = Date.now()) {
     const b = ensure(f), day = careDay(now);
+    const produced = [];
     normalizeGroundProducts(b);
     for (const a of f.animals) {
       const producer = PRODUCERS[a.type];
@@ -198,15 +208,20 @@ const FarmEconomy = (() => {
       let clock = b.production[a.uid];
       if (clock?.pending === undefined) clock = b.production[a.uid] = migrateProduction(f, a, clock, producer, now);
       if (canProduce(f, a, clock, day)) {
+        // Roll once at production, before waiting for ground space, milking or shearing.
+        const quality = rollQuality();
+        (clock.qualities ||= Array(clock.pending).fill('normal')).push(quality);
+        produced.push({ uid: a.uid, item: producer.item });
         clock.pending++;
         clock.producedOn = day;
       }
       if (!producer.action && clock.pending > 0) {
         const room = groundCapacity(b) - (b.groundProducts?.[a.uid]?.count || 0);
         const count = Math.min(room, clock.pending);
-        if (count > 0) { addGroundProduct(b, a.uid, producer.item, count); clock.pending -= count; }
+        if (count > 0) releaseProducts(b, a.uid, producer.item, count);
       }
     }
+    return produced;
   }
   function production(f, uid) {
     const a = f.animals.find(a => a.uid === uid), b = ensure(f);
@@ -220,9 +235,10 @@ const FarmEconomy = (() => {
     const p = production(f, uid);
     if (!p?.action || !p.count) return false;
     const b = ensure(f);
-    addGroundProduct(b, uid, p.item, 1);
-    b.production[uid].pending--;
-    return { ...p, count: 1 };
+    const unit = releaseProducts(b, uid, p.item, 1);
+    // 挤奶、剪毛已经完成收获，草地上仅这一份可以显示品质。
+    unit.revealed = true;
+    return { ...p, count: 1, id: unit.id, quality: unit.quality };
   }
   function groundStock(f) {
     const counts = {};
@@ -232,7 +248,11 @@ const FarmEconomy = (() => {
   function groundDrops(f) {
     const b = ensure(f);
     normalizeGroundProducts(b);
-    return Object.entries(b.groundProducts || {}).flatMap(([uid, drop]) => drop.units.map(unit => ({ ...unit, uid, item: drop.item })));
+    // 自然掉落、出售动物时移出的待收获产物，都在拾取时揭晓。
+    return Object.entries(b.groundProducts || {}).flatMap(([uid, drop]) => drop.units.map(unit => ({
+      uid, item: drop.item, id: unit.id, slot: unit.slot,
+      ...(unit.revealed ? { quality: unit.quality } : {}),
+    })));
   }
   function pickUpProduct(f, item, now = Date.now(), id = null) {
     syncProducers(f, now);
@@ -245,14 +265,34 @@ const FarmEconomy = (() => {
       drop.count--;
       if (!drop.count) delete drops[uid];
       b.products[item] = (b.products[item] || 0) + 1;
+      const quality = unit.quality || 'normal';
+      if (quality !== 'normal') {
+        const grades = (b.grades ||= {})[item] ||= { rare: 0, top: 0 };
+        grades[quality]++;
+      }
       b.xp++;
       syncProducers(f, now);
-      return { item, count: 1, id: unit.id };
+      return { item, count: 1, id: unit.id, quality };
     }
     return false;
   }
   function stock(f, key) { const b = ensure(f); return ITEMS[key]?.seed ? (f.fruit[key] || 0) : (b.products[key] || 0); }
-  function consume(f, key, count) { if (ITEMS[key].seed) f.fruit[key] -= count; else ensure(f).products[key] -= count; }
+  // Keep the existing totals for orders and sales. Unclassified stock from older saves is normal.
+  function qualityStock(f, key) {
+    const { rare = 0, top = 0 } = ensure(f).grades?.[key] || {};
+    return { normal: stock(f, key) - rare - top, rare, top };
+  }
+  function consume(f, key, count) {
+    if (ITEMS[key].seed) { f.fruit[key] -= count; return; }
+    const b = ensure(f), grades = b.grades?.[key];
+    if (grades) {
+      const extra = Math.max(0, count - qualityStock(f, key).normal);
+      const rare = Math.min(extra, grades.rare);
+      grades.rare -= rare;
+      grades.top -= extra - rare;
+    }
+    b.products[key] -= count;
+  }
   function ready(f, order) { return Object.entries(order.wants).every(([key, count]) => stock(f, key) >= count); }
   function deliver(f, id) {
     const b = ensure(f), index = b.orders.findIndex(o => o.id === id), order = b.orders[index];
@@ -371,17 +411,17 @@ const FarmEconomy = (() => {
       c.dailyCare = today;
     }
     b.stats.cared = (b.stats.cared || 0) + 1;
-    syncProducers(f, now);
-    return { grew, grewUp: !wasAdult && adult(f, a), bonded: (c.affection || 0) >= AFFECTION_MAX };
+    const product = syncProducers(f, now).find(p => p.uid === uid);
+    return { grew, grewUp: !wasAdult && adult(f, a), bonded: (c.affection || 0) >= AFFECTION_MAX, product };
   }
   function sellAnimal(f, uid, now = Date.now()) {
     const quote = animalQuote(f, uid); if (!quote?.sellable) return null;
     syncProducers(f, now);
     const b = ensure(f), pending = b.production[uid]?.pending;
-    if (pending > 0) addGroundProduct(b, uid, PRODUCERS[f.animals.find(a => a.uid === uid).type].item, pending);
+    if (pending > 0) releaseProducts(b, uid, PRODUCERS[f.animals.find(a => a.uid === uid).type].item, pending);
     f.coins += quote.price; f.animals = f.animals.filter(a => a.uid !== uid);
     delete f.care[uid]; delete ensure(f).production[uid];
     return quote;
   }
-  return { ITEMS, PRODUCERS, MISSIONS, ANIMAL_LIMITS, ANIMAL_PRICES, SUPPLIES, MIN_SUPPLY, MAX_SUPPLY, supplyPrice, buySupply, GROW_MAX, GROW_DAYS, AFFECTION_MAX, CROP_STAGES, careDay, dailyCare, growthDays, needsWater, animalCapacity, adult, animalQuote, careAnimal, sellAnimal, ensure, start, level, identifyAnimals, addAnimal, needsProductionSync, syncProducers, production, prepareLivestockProduct, groundStock, groundDrops, pickUpProduct, stock, ready, deliver, plant, cropState, cropWaterCost, waterPlot, harvest, upgradeInfo, upgrade, mission, claim, sell };
+  return { ITEMS, QUALITY, qualityStock, PRODUCERS, MISSIONS, ANIMAL_LIMITS, ANIMAL_PRICES, SUPPLIES, MIN_SUPPLY, MAX_SUPPLY, supplyPrice, buySupply, GROW_MAX, GROW_DAYS, AFFECTION_MAX, CROP_STAGES, careDay, dailyCare, growthDays, needsWater, animalCapacity, adult, animalQuote, careAnimal, sellAnimal, ensure, start, level, identifyAnimals, addAnimal, needsProductionSync, syncProducers, production, prepareLivestockProduct, groundStock, groundDrops, pickUpProduct, stock, ready, deliver, plant, cropState, cropWaterCost, waterPlot, harvest, upgradeInfo, upgrade, mission, claim, sell };
 })();

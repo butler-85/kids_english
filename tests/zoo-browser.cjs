@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { createServer } = require('./preview.cjs');
+const { createServer, completeAlbum } = require('./preview.cjs');
 
 (async () => {
   const server = createServer();
@@ -67,6 +67,7 @@ const { createServer } = require('./preview.cjs');
     const advance = ms => page.evaluate(ms => { window.zooTimeOffset += ms; }, ms);
     const waitForPhase = name => page.waitForFunction(name => document.querySelector('.zoo-stage').dataset.phase === name, name);
 
+    await completeAlbum(page);
     await page.locator('[data-target="zoo"]').click();
     assert.equal(await zoo.isVisible(), true);
     assert.equal(await page.locator('[data-zoo-animal]').count(), 9);
@@ -181,6 +182,8 @@ const { createServer } = require('./preview.cjs');
       assert.equal(await stage.getAttribute('data-activity'), 'feed');
       await page.waitForFunction(id => window.zooAudible[id + '/feed/serve'], id);
       assert.equal(await stage.locator('.zoo-food-glint').count(), 1);
+      assert.equal(await stage.locator('.zoo-camera').evaluate(el => el.getAnimations().length), 1);
+      if (id !== 'lion') assert.equal(await stage.locator('.zoo-serve').evaluate(el => el.getAnimations()[0].animationName), 'zoo-serve');
       assert.equal(await action('pet').count(), 0, 'feeding suspends direct interaction');
       const tracks = await stage.evaluate((el, expected) => {
         const animations = el.getAnimations({ subtree: true });
@@ -238,6 +241,26 @@ const { createServer } = require('./preview.cjs');
         if (ms) await advance(ms);
         await waitForPhase(phase);
         await page.waitForFunction(key => window.zooAudible[key], id + '/show/' + phase);
+        if (phase === 'intro') {
+          await action('cheer').click();
+          assert.equal(await stage.getAttribute('data-cheering'), 'true');
+          assert.equal(await balance(), remaining, 'applause is always free');
+        } else {
+          assert.equal(await stage.getAttribute('data-cheering'), null);
+        }
+        if (phase === 'middle' && id === 'parrot') {
+          const width = await stage.locator('.zoo-animal-art').evaluate(el => {
+            const flight = el.getAnimations().find(a => a.animationName === 'parrot-flight');
+            const previous = flight.currentTime;
+            const min = Math.min(...[1440, 1580, 1640, 3320, 3480, 3540].map(t => {
+              flight.currentTime = t;
+              return el.getBoundingClientRect().width;
+            }));
+            flight.currentTime = previous;
+            return min;
+          });
+          assert.ok(width > 70, 'turning in flight must never flatten the bird');
+        }
         if (id === 'elephant' && phase === 'middle') {
           await page.locator('#btn-mute').click();
           await page.waitForFunction(() => window.zooLevel() < .001);
@@ -316,9 +339,14 @@ const { createServer } = require('./preview.cjs');
     await action('farm').click();
     assert.equal(await page.locator('.farm-wallet b').first().innerText(), '24');
     await page.evaluate(() => {
+      __abc.App.show('home');
       __abc.Store.bind('other-child', { stars: 0, letters: {} }, false);
       __abc.App.show('zoo');
     });
+    assert.equal(await page.evaluate(() => document.body.dataset.screen), 'home');
+    assert.match(await page.locator('.album-lock-notice').innerText(), /还差 26 张/);
+    await completeAlbum(page);
+    await page.evaluate(() => __abc.App.show('zoo'));
     assert.equal(await holdings(), undefined, 'admitted animals are scoped to the active child');
     assert.equal(await action('admit').isDisabled(), true);
     assert.deepEqual(errors, []);
@@ -327,6 +355,7 @@ const { createServer } = require('./preview.cjs');
     touch.on('pageerror', error => errors.push(error.message));
     await touch.goto('http://127.0.0.1:' + server.address().port);
     await touch.waitForFunction(() => window.__abc?.Profiles.mode === 'local');
+    await completeAlbum(touch);
     await touch.evaluate(() => {
       __abc.Store.farm(f => { f.coins = 1000; });
       __abc.App.show('zoo');

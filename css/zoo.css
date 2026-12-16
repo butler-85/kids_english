@@ -222,6 +222,93 @@ body[data-screen="zoo"] .tb-btn { background: #e8eddd; box-shadow: none; }
 .snake-upper { transform-origin: 207px 161px; }
 .snake-coils { transform-origin: 234px 182px; }
 
+/* Expressions are part of the head rig, including in thumbnails. */
+.zoo-cheer {
+  position: absolute; right: 10px; bottom: 10px; min-height: 44px; padding: 7px 14px; border-radius: 22px;
+  color: #744422; background: #fff7dc; border: 2px solid #ffcf77; box-shadow: 0 3px #b47548; font-weight: 700;
+}
+.zoo-smile-eye, .lion-roar, .panda-stick, .zoo-applause { display: none; }
+[data-cheering] .zoo-applause { display: block; }
+[data-cheering] .zoo-cheer { background: #ffdb89; transform: translateY(2px); box-shadow: none; }
+.zoo-eye { transform-box: fill-box; transform-origin: center; }
+[data-unlocked="true"] .zoo-eye { animation: zoo-blink 4.7s linear infinite; }
+@keyframes zoo-blink { 0%,45%,49%,90%,94%,100% { transform: scaleY(1); } 47%,92% { transform: scaleY(.08); } }
+:is([data-meal-beat="happy"],[data-petting],[data-cheering]) .zoo-eye { display: none; }
+:is([data-meal-beat="happy"],[data-petting],[data-cheering]) .zoo-smile-eye { display: block; }
+.joey { transform-origin: 223px 150px; transform: scaleY(.45); }
+[data-unlocked="true"] .joey { animation: zoo-peek 5s ease-in-out infinite; }
+@keyframes zoo-peek { 15%,80% { transform: scaleY(.45); } 27%,60% { transform: scaleY(1.1) rotate(9deg); } 40% { transform: scaleY(.94) rotate(-7deg); } }
+.zoo-camera { transform-origin: 210px 152px; }
+[data-activity="feed"] .zoo-camera { animation: zoo-closeup var(--zoo-feed-time) both; }
+[data-animal="giraffe"] .zoo-camera { transform-origin: 187px 102px; --zoom: 1.26; }
+[data-animal="elephant"] .zoo-camera { transform-origin: 166px 155px; --zoom: 1.32; }
+[data-animal="lion"][data-activity="feed"] .zoo-camera { animation-name: zoo-chase; transform-origin: 90px 200px; }
+[data-animal="parrot"] .zoo-camera { transform-origin: 185px 141px; }
+[data-animal="penguin"] .zoo-camera { --zoom: 1.3; transform-origin: 215px 120px; }
+[data-animal="kangaroo"] .zoo-camera { --zoom: 1.32; }
+@keyframes zoo-closeup {
+  0%,100% { transform: scale(1); }
+  23% { transform: scale(1.19); }
+  54%,75% { transform: scale(var(--zoom,1.42)); }
+  86% { transform: scale(1.26); }
+}
+@keyframes zoo-chase {
+  0%,100% { transform: none; }
+  29% { transform: translateX(-43px) scale(1.15); }
+  57% { transform: translateX(-17px) scale(1.19); }
+  73% { transform: translateX(46px) scale(1.39); }
+  81%,90% { transform: translateX(43px) scale(1.33); }
+}
+.zoo-serve { transform-box: fill-box; transform-origin: center; animation: zoo-serve var(--zoo-feed-time) both; }
+[data-animal="panda"] .zoo-serve { --serve-x: 135px; --spin: 85deg; }
+[data-animal="penguin"] .zoo-serve { --serve-x: -132px; --spin: -50deg; }
+[data-animal="parrot"] .zoo-serve, [data-animal="snake"] .zoo-serve { --spin: -170deg; }
+@keyframes zoo-serve {
+  0% { opacity: 0; transform: translate(var(--serve-x,-78px),-58px) rotate(var(--spin,-35deg)) scale(.76); }
+  6% { opacity: 1; transform: translate(calc(var(--serve-x,-78px)*.5),-70px) rotate(calc(var(--spin,-35deg)*.6)); }
+  16% { transform: translateY(3px) scale(1.1,.88); }
+  18% { transform: translateY(-5px) scale(.97,1.08); }
+  21%,100% { transform: none; }
+}
+[data-activity="feed"]:not([data-animal="lion"]) .zoo-pet-trigger {
+  transform-origin: 221px 203px; animation: zoo-eager var(--zoo-feed-time) both;
+}
+@keyframes zoo-eager {
+  6% { transform: scale(1.04,.94); }
+  12% { transform: translateY(-8px) scale(.98,1.04); }
+  19%,72% { transform: none; }
+  77%,84% { transform: scale(1.025,.955); }
+  80%,87% { transform: scale(.99,1.026); }
+  91% { transform: translateY(-7px) rotate(3deg); }
+  96% { transform: scale(1.03,.96); }
+}
+[data-activity="feed"] .elephant-ear, [data-activity="show"] .elephant-ear { animation: zoo-ear-flap .87s ease-in-out infinite; }
+@keyframes zoo-ear-flap { 50% { transform: scaleX(.72) rotate(-13deg); } }
+[data-activity="feed"] :is(.giraffe-tail,.monkey-tail,.parrot-tail,.kangaroo-tail),
+[data-activity="show"] :is(.lion-tail,.parrot-tail,.giraffe-tail) { animation: zoo-excited-tail .74s ease-in-out alternate infinite; }
+@keyframes zoo-excited-tail { from { transform: rotate(-14deg); } to { transform: rotate(8deg); } }
+[data-activity="feed"] .monkey-head, [data-activity="feed"] .panda-head { animation: zoo-nibble var(--zoo-feed-time) both; }
+@keyframes zoo-nibble {
+  14% { transform: rotate(13deg); }
+  31% { transform: rotate(-7deg); }
+  48%,59%,70% { transform: translateY(3px) rotate(3deg); }
+  54%,65%,76% { transform: translateY(-2px) rotate(-2deg); }
+  89% { transform: rotate(-9deg); }
+}
+[data-activity="feed"] .parrot-wing { animation: zoo-balance .68s ease-in-out infinite; }
+@keyframes zoo-balance { 50% { transform: rotate(-23deg); } }
+[data-activity="feed"] .penguin-wing, [data-phase="middle"] .penguin-wing { animation: zoo-flap .54s ease-in-out infinite; }
+.penguin-wing-far { --dir: -1; }
+@keyframes zoo-flap { 50% { transform: rotate(calc(var(--dir,1)*52deg)); } }
+[data-activity="feed"] .kangaroo-leg { animation: zoo-fold var(--zoo-feed-time) both; }
+@keyframes zoo-fold { 31%,58% { transform: rotate(28deg); } }
+[data-activity="feed"] .snake-coils { animation: zoo-fidget 1.3s ease-in-out infinite; }
+@keyframes zoo-fidget { 50% { transform: scale(1.05,.89); } }
+[data-activity="feed"] .lion-ruff { transform-origin: 180px 100px; animation: zoo-rush .48s ease-in-out infinite; }
+@keyframes zoo-rush { 50% { transform: skewX(-5deg) scaleX(1.06); } }
+[data-activity="feed"][data-animal="lion"] .zoo-contact-shadow { animation: chase-shadow var(--zoo-feed-time) both; }
+@keyframes chase-shadow { 0%,17% { transform: translateX(88px); } 37% { transform: translateX(34px); } 55% { transform: translateX(-20px); } 75%,100% { transform: translateX(-108px); } }
+
 /* Each feeding action synchronizes the animal, the food, and the bite. */
 .zoo-feeding:is(.feed-elephant-mouth,.feed-seal-mouth,.feed-panda-mouth,.feed-panda-grip,
   .feed-penguin-beak,.feed-parrot-beak,.feed-kangaroo-mouth,.feed-dolphin-jaw),
@@ -299,87 +386,303 @@ body[data-screen="zoo"] .tb-btn { background: #e8eddd; box-shadow: none; }
 .hunt-chicken-foot-far { transform-origin: 218px 185px; animation: chicken-step var(--zoo-feed-time) both reverse; }
 .hunt-dust { transform-origin: 63px 192px; animation: hunt-landing-dust var(--zoo-feed-time) both; }
 
-/* The three acts use separate motion and props. Each one runs until the show clock advances. */
-[data-phase="intro"] :is(.zoo-spray,.zoo-parade) { display: none; }
-[data-phase="intro"] .elephant-trunk { animation: elephant-fill 2.7s ease-in-out infinite; }
-[data-phase="middle"] .elephant-trunk { animation: elephant-spray 2.2s ease-in-out infinite; }
-[data-phase="middle"] .zoo-spray { stroke-dasharray: 8 5; animation: zoo-water-arc 2.2s linear infinite; }
-[data-phase="finale"] .elephant-trunk { animation: elephant-finale 3.2s ease-in-out infinite; }
-[data-phase="finale"] .zoo-spray { animation: zoo-water-arc 3.2s ease infinite; }
-[data-phase="intro"] .giraffe-neck { animation: giraffe-look 3s ease-in-out infinite; }
-[data-animal="giraffe"][data-phase="middle"] .zoo-animal-art { animation: giraffe-parade 4s ease-in-out infinite; }
-[data-phase="middle"] .giraffe-head { animation: giraffe-nod .8s ease-in-out infinite; }
-[data-phase="middle"] .zoo-parade { animation: zoo-parade-marks 4s linear infinite; }
-[data-phase="finale"] .giraffe-neck { animation: giraffe-bow 3.2s ease-in-out infinite; }
-[data-phase="intro"] .seal-head { animation: seal-catch 2.6s ease-in-out infinite; }
-[data-phase="intro"] .zoo-ball { animation: zoo-toss 2.6s ease-in-out infinite; }
-[data-phase="middle"] .seal-head { animation: seal-balance 2.8s ease-in-out infinite; }
-[data-phase="middle"] .zoo-ball { animation: zoo-bounce .85s ease-in-out infinite; }
-[data-phase="finale"] .seal-head { animation: seal-finale 3.4s ease-in-out infinite; }
-[data-phase="finale"] .zoo-ball { animation: zoo-ball-balance 3.4s ease-in-out infinite; }
-
-[data-phase] .zoo-ripple { transform-box: fill-box; transform-origin: center; animation: zoo-ripple 1.9s ease-out infinite; }
-[data-phase="intro"] .panda-paw { animation: panda-hold 2.7s ease-in-out infinite; }
-[data-animal="panda"] .zoo-animal-art { transform-origin: 222px 132px; }
-[data-animal="panda"][data-phase="middle"] .zoo-animal-art { animation: panda-roll 3.8s ease-in-out infinite; }
-[data-phase="finale"] .panda-paw { animation: panda-wave 1.4s ease-in-out infinite; }
+/* A shared clock moves the body and its shadow sideways. Only the body leaves the ground. */
+.zoo-contact-shadow { transform-origin: 225px 209px; }
+.giraffe-tail { transform-origin: 290px 137px; }
 [data-animal="penguin"] .zoo-animal-art { transform-origin: 217px 171px; }
-[data-animal="penguin"][data-phase="intro"] .zoo-animal-art { animation: penguin-walk 2.8s ease-in-out infinite; }
-[data-animal="penguin"][data-phase="middle"] .zoo-animal-art { animation: penguin-slide 4s ease-in-out infinite; }
-[data-animal="penguin"][data-phase="finale"] .zoo-animal-art { animation: penguin-jump 2.3s ease-in-out infinite; }
-[data-phase="finale"] .penguin-wing { animation: zoo-wingbeat 1.15s ease-in-out infinite; }
-[data-phase="intro"] .parrot-wing { animation: parrot-stretch 2.6s ease-in-out infinite; }
-[data-animal="parrot"][data-phase="middle"] .zoo-animal-art { transform-origin: 205px 112px; animation: parrot-flight 4s ease-in-out infinite; }
-[data-phase="middle"] .parrot-wing { animation: zoo-wingbeat .46s ease-in-out infinite; }
-[data-phase="finale"] .parrot-head { animation: parrot-settle 2.7s ease-in-out infinite; }
 [data-animal="kangaroo"] .zoo-animal-art { transform-origin: 228px 195px; }
-[data-animal="kangaroo"][data-phase="intro"] .zoo-animal-art { animation: kangaroo-crouch 2.8s ease-in-out infinite; }
-[data-animal="kangaroo"][data-phase="middle"] .zoo-animal-art { animation: kangaroo-bounds 4s ease-in-out infinite; }
-[data-phase="finale"] .kangaroo-tail { animation: kangaroo-tail 2s ease-in-out infinite; }
-[data-animal="dolphin"] .zoo-animal-art { transform-origin: 225px 134px; }
-[data-animal="dolphin"][data-phase="intro"] .zoo-animal-art { animation: dolphin-swim 3.3s ease-in-out infinite; }
-[data-animal="dolphin"][data-phase="middle"] .zoo-animal-art { animation: dolphin-leap 3.8s ease-in-out infinite; }
-[data-animal="dolphin"][data-phase="finale"] .zoo-animal-art { animation: dolphin-splash 2.7s ease-in-out infinite; }
-[data-phase="finale"] .dolphin-tail { animation: dolphin-fluke .75s ease-in-out infinite; }
-[data-animal="lion"][data-phase="intro"] .zoo-animal-art { animation: lion-step 3.3s ease-in-out infinite; }
-[data-animal="lion"][data-phase="middle"] .zoo-animal-art { transform-origin: 258px 190px; animation: lion-stretch 3.5s ease-in-out infinite; }
-[data-phase="middle"] .lion-forepaw { animation: lion-paw 3.5s ease-in-out infinite; }
-[data-phase="finale"] .lion-head { animation: lion-mane 2.8s ease-in-out infinite; }
-
-[data-animal="monkey"] .zoo-animal-art { transform-origin: 207px 19px; }
-[data-animal="monkey"][data-phase="intro"] .zoo-animal-art { animation: monkey-climb 4.4s ease-in-out infinite; }
-[data-animal="monkey"][data-phase="intro"] .monkey-hold-arm { animation: monkey-grab-branch 1.1s ease-in-out infinite; }
-[data-animal="monkey"][data-phase="middle"] .zoo-animal-art {
-  --monkey-swing-lift: -20px;
-  transform: translateY(var(--monkey-swing-lift));
-  animation: monkey-swing 3.6s ease-in-out infinite;
+[data-activity="show"] .zoo-animal-art { transform-origin: 220px 205px; }
+[data-activity="show"] .zoo-layer-back { transition: filter 1.6s; }
+[data-activity="show"][data-animal="snake"] .zoo-layer-back { filter: brightness(.52) saturate(1.6) hue-rotate(62deg); }
+[data-activity="show"][data-animal="snake"] .zoo-layer-ground { filter: brightness(.75) hue-rotate(56deg); }
+[data-phase="middle"] .zoo-entrance { animation: zoo-entrance 12s ease-in-out both; }
+[data-animal="panda"] .zoo-entrance { --start-x: 104px; --end-x: 104px; }
+[data-animal="penguin"] .zoo-entrance { --start-x: 96px; --end-x: 96px; }
+[data-animal="kangaroo"] .zoo-entrance { --start-x: -91px; --end-x: 111px; }
+[data-animal="snake"] .zoo-entrance { --start-x: -72px; --end-x: -72px; }
+@keyframes zoo-entrance {
+  0% { transform: translateX(var(--start-x,0px)); }
+  5%,95% { transform: translateX(0); }
+  100% { transform: translateX(var(--end-x,0px)); }
 }
-[data-phase="middle"] .monkey-vine { transform-origin: 207px 19px; animation: monkey-swing 3.6s ease-in-out infinite; }
+[data-phase="finale"] .zoo-camera { animation: zoo-encore 10s ease-out both; }
+@keyframes zoo-encore { 25% { transform: scale(1.09); } 66%,84% { transform: scale(1.16); } }
+.zoo-drift { animation: zoo-drift linear infinite; }
+@keyframes zoo-drift { to { transform: translate(27px,575px) rotate(430deg); } }
+.zoo-burst { opacity: 0; animation: zoo-burst ease-out infinite; }
+@keyframes zoo-burst {
+  0% { opacity: 0; transform: scale(.3); }
+  3% { opacity: 1; }
+  14% { transform: translate(var(--dx),var(--dy)) rotate(95deg); opacity: 1; }
+  27%,100% { transform: translate(calc(var(--dx)*1.3),calc(var(--dy) + 32px)) rotate(220deg) scale(.5); opacity: 0; }
+}
+@keyframes zoo-show-step {
+  0%,100% { transform: rotate(calc(var(--step-side,1)*-16deg)); }
+  25% { transform: translateY(4px); }
+  50% { transform: rotate(calc(var(--step-side,1)*16deg)); }
+  75% { transform: translateY(-6px); }
+}
+@keyframes zoo-wingbeat { 50% { transform: rotate(calc(var(--dir,1)*92deg)); } }
+@keyframes zoo-flight-wingbeat { 0%,100% { transform: rotate(calc(var(--wing-side, 1)*-32deg)); } 50% { transform: rotate(calc(var(--wing-side, 1)*36deg)) scaleY(.68); } }
+
+/* The trunk tip meets the surface and then anchors the jet. */
+[data-phase="intro"] .elephant-trunk path { animation: elephant-fill 8s ease-in-out both; }
+[data-phase="middle"] .elephant-trunk path { animation: elephant-spray 2.2s ease-in-out infinite; }
+[data-phase="finale"] .elephant-trunk path { animation: elephant-finale 2.2s ease-in-out infinite; }
+[data-phase] .zoo-ripple { transform-box: fill-box; transform-origin: center; animation: zoo-ripple 1.34s ease-out infinite; }
+.zoo-bubbles { animation: zoo-bubbles 1.34s ease-out infinite; }
+.zoo-spray { transform-origin: 104px 103px; animation: zoo-water-arc 2.2s linear infinite; }
+.rainbow-bridge { transform-origin: 198px 163px; animation: rainbow-bridge 10s ease both; }
+@keyframes elephant-fill {
+  0% { d: path("M154 126C152 146 139 172 117 155"); }
+  14%,36%,62%,88% { d: path("M154 126C143 162 98 152 105 187"); }
+  23%,46%,73% { d: path("M154 126C134 160 118 136 100 174"); }
+  100% { d: path("M154 126C144 167 97 159 104 103"); }
+}
+@keyframes elephant-spray {
+  0%,100% { d: path("M154 126C144 167 97 159 104 103"); }
+  35%,66% { d: path("M154 126C147 146 121 143 104 103"); }
+}
+@keyframes elephant-finale {
+  0%,100% { d: path("M154 126C144 167 97 159 104 103"); }
+  50% { d: path("M154 126C134 184 83 130 104 103"); }
+}
+@keyframes zoo-ripple { 0% { opacity: 0; transform: scale(.52); } 25% { opacity: .86; } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes zoo-bubbles { from { transform: scale(1); opacity: 0; } 38% { opacity: 1; } to { transform: translate(-9px,-42px); opacity: 0; } }
+@keyframes zoo-water-arc {
+  0%,100% { transform: scale(.2); opacity: 0; }
+  24%,76% { opacity: 1; transform: scale(1); }
+  48% { transform: scale(.87,1.06); }
+  100% { stroke-dashoffset: -150; }
+}
+@keyframes rainbow-bridge { 0% { transform: scaleY(.05); opacity: 0; } 28%,90% { transform: scaleY(1); opacity: .9; } 100% { opacity: 0; } }
+
+[data-phase="intro"] .giraffe-neck { animation: giraffe-look 4s ease-in-out infinite; }
+[data-animal="giraffe"][data-phase="middle"] :is(.zoo-pet-trigger,.zoo-contact-shadow) { animation: giraffe-parade 4s ease-in-out infinite; }
+[data-phase="middle"] .giraffe-head { animation: giraffe-nod .66s ease-in-out infinite; }
+[data-animal="giraffe"][data-phase="middle"] .zoo-walk-leg { animation: zoo-show-step .66s ease-in-out infinite; }
+[data-phase="finale"] .giraffe-neck { animation: giraffe-bow 10s ease-in-out both; }
+.flutter { animation: butterfly-flap .24s ease-in-out alternate infinite; }
+[data-phase="intro"] .zoo-butterfly { animation: butterfly-look 4s ease-in-out infinite; }
+[data-phase="middle"] .zoo-butterfly { animation: butterfly-dash 4s ease-in-out infinite; }
+[data-phase="finale"] .zoo-butterfly { animation: butterfly-land 10s ease-in-out both; }
+@keyframes giraffe-look { 25%,70% { transform: rotate(-25deg); } 54% { transform: rotate(8deg); } }
+@keyframes giraffe-parade { 36% { transform: translateX(-93px); } 84% { transform: translateX(86px); } }
+@keyframes giraffe-nod { 48% { transform: rotate(-16deg); } }
+@keyframes giraffe-bow { 27%,68% { transform: rotate(-33deg); } 86% { transform: rotate(6deg); } }
+@keyframes butterfly-flap { to { transform: scaleX(.27); } }
+@keyframes butterfly-look { 0%,100% { transform: translate(112px,37px); } 25% { transform: translate(84px,88px) rotate(30deg); } 54% { transform: translate(159px,16px); } 70% { transform: translate(100px,84px) rotate(-15deg); } }
+@keyframes butterfly-dash { 0%,100% { transform: translate(112px,37px); } 31% { transform: translate(39px,64px); } 52% { transform: translate(203px,15px); } 78% { transform: translate(353px,39px); } }
+@keyframes butterfly-land { 0%,100% { transform: translate(70px,56px); } 20% { transform: translate(48px,107px); } 32%,65% { transform: translate(124px,100px) rotate(-9deg); } 79% { transform: translate(94px,42px); } }
+
+/* Both the vine and the hand rotate about the same pivot. */
+[data-animal="monkey"][data-phase="intro"] .zoo-animal-art { animation: monkey-climb 8s ease-in-out both; }
+[data-phase="intro"] .monkey-hold-arm { animation: monkey-grab-branch .98s ease-in-out infinite; }
+[data-animal="monkey"][data-phase="middle"] .zoo-animal-art, [data-phase="middle"] .monkey-vine {
+  transform-origin: 207px 19px; animation: monkey-swing 3s ease-in-out infinite;
+}
+[data-animal="monkey"][data-phase="middle"] .zoo-animal-art { --lift: -20px; }
 [data-phase="middle"] .monkey-vine-arm { display: block; }
 [data-phase="middle"] .monkey-peel-arm { display: none; }
-[data-phase="middle"] .monkey-tail { animation: monkey-tail-sway 1.8s ease-in-out infinite; }
+[data-phase] .monkey-tail { animation: monkey-tail-sway 1.5s ease-in-out infinite; }
+[data-phase="middle"] .monkey-legs { animation: monkey-kick 1.5s ease-in-out infinite; }
 [data-phase="finale"] .monkey-hold-arm { display: none; }
-[data-phase="finale"] .monkey-wave-arm { display: block; animation: monkey-wave 2s ease-in-out infinite; }
-[data-phase="intro"] .snake-upper { animation: snake-peek 3s ease-in-out infinite; }
-[data-animal="snake"] .zoo-animal-art { transform-origin: 234px 182px; }
-[data-animal="snake"][data-phase="middle"] .zoo-animal-art { animation: snake-slither 4.8s ease-in-out infinite; }
+[data-animal="monkey"][data-phase="finale"] .zoo-animal-art { transform-origin: 221px 124px; animation: monkey-dismount 10s ease-in-out both; }
+[data-phase="finale"] .monkey-wave-arm { display: block; animation: monkey-wave .78s ease-in-out infinite; }
+@keyframes monkey-climb {
+  12% { transform: translate(-44px,-6px) rotate(-6deg); }
+  22%,54% { transform: translate(-65px,10px) scaleY(.88); }
+  33% { transform: translate(-27px,-46px) rotate(8deg); }
+  49% { transform: translate(-56px,4px); }
+  69% { transform: translate(42px,-37px) rotate(-12deg); }
+  83% { transform: translate(58px,-14px); }
+  100% { transform: translateY(-20px); }
+}
+@keyframes monkey-grab-branch { 45% { transform: rotate(82deg); } }
+@keyframes monkey-swing {
+  0%,100% { transform: rotate(0deg) translateY(var(--lift,0px)); animation-timing-function: ease-out; }
+  25% { transform: rotate(55deg) translateY(var(--lift,0px)); animation-timing-function: ease-in; }
+  50% { transform: rotate(0deg) translateY(var(--lift,0px)); animation-timing-function: ease-out; }
+  75% { transform: rotate(-42deg) translateY(var(--lift,0px)); animation-timing-function: ease-in; }
+}
+@keyframes monkey-kick { 40% { transform: rotate(28deg) scaleY(.7); } 80% { transform: rotate(-18deg); } }
+@keyframes monkey-tail-sway { 25% { transform: rotate(33deg); } 75% { transform: rotate(-36deg); } }
+@keyframes monkey-dismount {
+  0% { transform: translateY(-20px); } 8% { transform: translateY(-41px) rotate(180deg) scale(.86); }
+  16% { transform: translateY(6px) rotate(360deg) scale(1.08,.87); }
+  21%,100% { transform: rotate(360deg); }
+  40%,72% { transform: translateY(-12px) rotate(369deg); }
+  56%,85% { transform: rotate(351deg); }
+}
+@keyframes monkey-wave { 0%,100% { transform: rotate(-17deg); } 50% { transform: rotate(24deg); } }
+
+[data-phase="intro"] .panda-stick { display: block; }
+[data-phase="intro"] .panda-paw { animation: panda-hold 2s ease-in-out infinite; }
+[data-phase] .panda-sprout { transform-origin: 221px 63px; animation: zoo-balance .74s ease infinite; }
+[data-animal="panda"][data-phase="middle"] :is(.zoo-pet-trigger,.zoo-contact-shadow) { animation: panda-track 4s ease-in-out infinite; }
+[data-animal="panda"][data-phase="middle"] .zoo-animal-art { transform-origin: 222px 132px; animation: panda-roll 4s ease-in-out infinite; }
+[data-phase="middle"] .panda-foot { animation: panda-tuck 2s ease-in-out infinite; }
+[data-phase="finale"] .panda-paw { animation: panda-wave 1s ease-in-out infinite; }
+[data-phase="finale"] .panda-foot { animation: panda-kick 1s ease-in-out infinite alternate; }
+[data-phase="finale"] .panda-foot + .panda-foot { animation-delay: -1s; }
+[data-animal="panda"][data-phase="finale"] .zoo-animal-art { animation: panda-dance 2s ease-in-out infinite; }
+@keyframes panda-hold { 30% { transform: rotate(-55deg); } 70% { transform: rotate(21deg); } }
+@keyframes panda-track { 0%,100% { transform: translateX(-104px); } 45%,55% { transform: translateX(104px); } }
+@keyframes panda-roll {
+  0%,100% { transform: rotate(0); }
+  6%,94% { transform: rotate(-12deg) scaleY(.94); }
+  25%,75% { transform: translateY(-15px) rotate(180deg) scale(.93); }
+  43%,57% { transform: rotate(378deg) scaleY(.9); }
+  50% { transform: rotate(360deg); }
+}
+@keyframes panda-tuck { 50% { translate: 0 -15px; } }
+@keyframes panda-kick { to { translate: 0 -15px; } }
+@keyframes panda-dance { 25% { transform: rotate(-11deg); } 75% { transform: rotate(11deg); } }
+@keyframes panda-wave { 22%,76% { transform: rotate(135deg); } 47% { transform: rotate(167deg); } }
+
+[data-animal="penguin"][data-phase="intro"] .zoo-animal-art { animation: penguin-walk 2s ease-in-out infinite; }
+[data-phase="intro"] .penguin-foot { animation: zoo-show-step .5s ease-in-out infinite; }
+[data-phase="middle"][data-animal="penguin"] :is(.zoo-pet-trigger,.zoo-contact-shadow) { animation: penguin-track 4s ease-in-out infinite; }
+[data-animal="penguin"][data-phase="middle"] .zoo-animal-art { transform-origin: 217px 140px; animation: penguin-slide 4s ease-in-out infinite; }
+[data-animal="penguin"][data-phase="finale"] .zoo-animal-art { transform-origin: 217px 130px; animation: penguin-jump 2.5s ease-in-out infinite; }
+[data-phase="finale"] .penguin-wing { animation: zoo-wingbeat .62s ease-in-out infinite; }
+[data-phase="finale"][data-animal="penguin"] .zoo-contact-shadow { animation: penguin-shadow 2.5s ease-in-out infinite; }
+@keyframes penguin-walk {
+  23% { transform: translate(-26px,-6px) rotate(-13deg); } 50% { transform: scaleY(.9); }
+  77% { transform: translate(26px,-6px) rotate(13deg); }
+}
+@keyframes penguin-track { 0%,100% { transform: translateX(-96px); } 44%,54% { transform: translateX(108px); } }
+@keyframes penguin-slide {
+  0%,50%,100% { transform: translateY(4px) scaleY(.92); }
+  12%,39% { transform: translateY(12px) rotate(84deg); }
+  45% { transform: translateY(-21px) rotate(51deg); }
+  62%,89% { transform: translateY(12px) rotate(-84deg); }
+  95% { transform: translateY(-21px) rotate(-51deg); }
+}
+@keyframes penguin-jump {
+  0% { transform: none; }
+  17% { transform: translateY(12px) scale(1.1,.8); animation-timing-function: ease-out; }
+  33% { transform: translateY(-33px) rotate(63deg) scale(.86); animation-timing-function: linear; }
+  53% { transform: translateY(-49px) rotate(208deg) scale(.81); animation-timing-function: linear; }
+  69% { transform: translateY(-32px) rotate(335deg) scale(.87); animation-timing-function: ease-in; }
+  79% { transform: translateY(9px) rotate(360deg) scale(1.09,.86); }
+  89%,100% { transform: rotate(360deg); }
+}
+@keyframes penguin-shadow { 52% { transform: scale(.46); opacity: .5; } }
+
+[data-phase="intro"] .parrot-wing { animation: parrot-stretch 2s ease-in-out infinite; }
+[data-phase="intro"] .parrot-head { animation: giraffe-nod .66s ease infinite; }
+[data-animal="parrot"][data-phase="middle"] .zoo-animal-art { transform-origin: 208px 120px; animation: parrot-flight 4s ease-in-out infinite; }
+[data-phase="middle"] .parrot-wing { opacity: 0; }
+[data-phase="middle"] .parrot-flight-wing { display: block; opacity: 1; animation: zoo-flight-wingbeat .36s ease-in-out infinite; }
+[data-phase="middle"] :is(.parrot-perch-foot,.parrot-free-foot) { transform: translateY(-8px); }
+[data-phase="finale"] .parrot-head { animation: parrot-settle 2s ease-in-out infinite; }
+[data-animal="parrot"][data-phase="finale"] .zoo-animal-art { transform-origin: 214px 125px; animation: parrot-circle 10s ease-in-out both; }
+[data-phase="finale"] .parrot-flight-wing { display: block; animation: parrot-land 10s linear both, zoo-flight-wingbeat .4s ease-in-out infinite; }
+[data-phase="finale"] .parrot-wing { animation: parrot-fold 10s linear both; }
+@keyframes parrot-stretch { 25% { transform: rotate(-52deg) scale(1.2); } 65% { transform: rotate(18deg); } }
+@keyframes parrot-flight {
+  0%,100% { transform: translate(12px,-45px) scale(.77) rotate(12deg); }
+  25% { transform: translate(-103px,-15px) scale(.66) rotate(-16deg); }
+  36% { transform: translate(-123px,8px) scale(.7) rotate(-18deg); animation-timing-function: step-end; }
+  36.1% { transform: translate(-123px,8px) scale(-.7,.7) rotate(-18deg); }
+  43% { transform: translate(-97px,11px) scale(-.74,.74) rotate(-14deg); }
+  53% { transform: translate(16px,14px) scale(-.94,.94) rotate(-6deg); }
+  75% { transform: translate(137px,-15px) scale(-.65,.65) rotate(13deg); }
+  83% { transform: translate(139px,-27px) scale(-.67,.67) rotate(18deg); animation-timing-function: step-end; }
+  83.1% { transform: translate(139px,-27px) scale(.67) rotate(18deg); }
+  91% { transform: translate(114px,-45px) scale(.69) rotate(8deg); }
+}
+@keyframes parrot-circle {
+  0% { transform: translate(12px,-45px) scale(.77) rotate(12deg); }
+  16% { transform: translate(-116px,-23px) rotate(-25deg) scale(.76); }
+  29% { transform: translate(6px,15px) rotate(-163deg) scale(.82); }
+  44% { transform: translate(89px,-12px) rotate(-295deg) scale(.75); }
+  54% { transform: translate(38px,-30px) rotate(-365deg) scale(.83); }
+  63% { transform: translateY(6px) rotate(-360deg) scale(1.05,.93); }
+  71%,100% { transform: rotate(-360deg); }
+}
+@keyframes parrot-land { 0%,62% { opacity: 1; } 65%,100% { opacity: 0; } }
+@keyframes parrot-fold { 0%,62% { opacity: 0; } 65%,100% { opacity: 1; } }
+@keyframes parrot-settle { 27% { transform: rotate(19deg); } 58% { transform: rotate(-13deg); } }
+
+/* Three jumps per traverse. Reverse the route on the return trip. */
+[data-animal="kangaroo"][data-phase="intro"] .zoo-animal-art { animation: kangaroo-crouch 2s ease-in-out infinite; }
+[data-phase] .kangaroo-head { animation: zoo-idle-look 1.33s ease-in-out infinite; }
+[data-animal="kangaroo"][data-phase="middle"] :is(.zoo-pet-trigger,.zoo-contact-shadow) { animation: kangaroo-track 4s linear alternate infinite; }
+[data-animal="kangaroo"][data-phase="middle"] .zoo-animal-art { transform-origin: 227px 199px; animation: kangaroo-bounds calc(4s / 3) infinite; }
+[data-phase="middle"] .kangaroo-leg { animation: kangaroo-tuck calc(4s / 3) infinite; }
+[data-phase="middle"] .kangaroo-tail { animation: kangaroo-tail calc(4s / 3) infinite; }
+[data-phase="middle"][data-animal="kangaroo"] .zoo-contact-shadow { animation: kangaroo-track 4s linear alternate infinite, jump-shadow calc(4s / 3) infinite; }
+[data-phase="finale"] .kangaroo-tail { animation: kangaroo-tail .82s ease-in-out infinite; }
+[data-animal="kangaroo"][data-phase="finale"] .zoo-animal-art { animation: kangaroo-shuffle 2s ease-in-out infinite; }
+[data-animal="kangaroo"][data-phase] .joey { animation-duration: 2s; }
+@keyframes kangaroo-track { from { transform: translateX(91px); } to { transform: translateX(-111px); } }
+@keyframes kangaroo-tuck { 40%,60% { transform: rotate(31deg); } }
+@keyframes jump-shadow { 50% { scale: .56 .65; opacity: .55; } }
+@keyframes kangaroo-crouch { 24%,67% { transform: scaleY(.79) rotate(-8deg); } 46% { transform: rotate(5deg); } }
+@keyframes kangaroo-bounds {
+  10% { transform: scale(1.07,.84); animation-timing-function: ease-out; }
+  48% { transform: translateY(-55px) rotate(-9deg) scale(.91); animation-timing-function: ease-in; }
+  83% { transform: scale(1.05,.84) rotate(5deg); }
+}
+@keyframes kangaroo-tail { 25% { transform: rotate(-25deg); } 68% { transform: rotate(7deg); } }
+@keyframes kangaroo-shuffle { 22% { transform: translate(-12px,-10px) rotate(-10deg); } 50% { transform: scaleY(.88); } 75% { transform: translate(15px,-14px) rotate(10deg); } }
+
+.firefly { animation: firefly 3s ease-in-out infinite; }
+[data-phase="intro"] .snake-upper { animation: snake-peek 4s ease-in-out infinite; }
+[data-animal="snake"][data-phase="middle"] :is(.zoo-pet-trigger,.zoo-contact-shadow) { animation: snake-slither 4s ease-in-out infinite; }
 [data-phase="middle"] .snake-coils { display: none; }
 [data-phase="middle"] .snake-glide { display: block; }
-[data-phase="middle"] .snake-glide path { animation: snake-wave-body 1.6s ease-in-out infinite; }
-[data-phase="finale"] .snake-coils { animation: snake-coil-up 3s ease-in-out infinite; }
-[data-phase="finale"] .snake-tongue { transform-origin: 134px 119px; animation: snake-flick-tongue 1.5s ease-in-out infinite; }
-[data-animal="giraffe"][data-phase="middle"] .zoo-walk-leg,
-[data-animal="lion"][data-phase="intro"] :is(.lion-forepaw,.lion-hindpaw,.lion-foreleg-far,.lion-hindleg-far) { animation: zoo-show-step 1.2s ease-in-out infinite; }
-[data-animal="penguin"][data-phase="intro"] .penguin-foot { animation: zoo-show-step .8s ease-in-out infinite; }
-[data-animal="parrot"][data-phase="middle"] .parrot-wing { opacity: 0; }
-[data-animal="parrot"][data-phase="middle"] .parrot-flight-wing { display: block; opacity: 1; animation: zoo-flight-wingbeat .45s ease-in-out infinite; }
-[data-animal="parrot"][data-phase="middle"] :is(.parrot-perch-foot,.parrot-free-foot) { transform: translateY(-6px); }
-[data-animal="kangaroo"][data-phase="middle"] .kangaroo-leg { animation: zoo-kangaroo-show-tuck 4s ease-in-out infinite; }
-[data-animal="kangaroo"][data-phase="middle"] .zoo-contact-shadow { transform-origin: 225px 209px; animation: zoo-kangaroo-show-shadow 4s ease-in-out infinite; }
-@keyframes zoo-show-step { 0%,100% { transform: rotate(calc(var(--step-side, 1) * -7deg)); } 50% { transform: rotate(calc(var(--step-side, 1) * 7deg)); } }
-@keyframes zoo-flight-wingbeat { 0%,100% { transform: rotate(calc(var(--wing-side, 1) * -16deg)) scaleY(.85); } 50% { transform: rotate(calc(var(--wing-side, 1) * 17deg)); } }
-@keyframes zoo-kangaroo-show-tuck { 0%,24%,51%,77%,100% { transform: none; } 13%,36%,64%,89% { transform: rotate(18deg); } }
-@keyframes zoo-kangaroo-show-shadow { 0%,100% { transform: translateX(-72px); } 13% { transform: translateX(-49px) scale(.75,.8); } 24% { transform: translateX(-35px); } 36% { transform: translateX(-6px) scale(.7,.8); } 51% { transform: translateX(19px); } 64% { transform: translateX(52px) scale(.75,.8); } 77% { transform: translateX(69px); } 89% { transform: translateX(1px) scale(.7,.8); } }
+[data-phase="middle"] .snake-glide path { animation: snake-wave-body .88s ease-in-out infinite; }
+[data-phase="middle"] .snake-upper { animation: snake-sway 1s ease-in-out infinite; }
+[data-phase="finale"] .snake-upper { animation: snake-sway 2s ease-in-out infinite; }
+[data-phase="finale"] .snake-coils { animation: snake-coil-up 2s ease-in-out infinite; }
+[data-phase="finale"] .snake-tongue { transform-origin: 134px 119px; animation: snake-flick-tongue 1s ease-in-out infinite; }
+@keyframes firefly { 0%,100% { transform: scale(.34); opacity: .45; } 50% { transform: translate(12px,-24px) scale(1.15); opacity: 1; } }
+@keyframes snake-peek {
+  0%,100% { transform: rotate(-25deg); }
+  37% { transform: rotate(20deg) scale(1.09); } 63% { transform: rotate(7deg); } 80% { transform: rotate(16deg); }
+}
+@keyframes snake-slither { 0%,100% { transform: translate(72px,4px) scale(.92); } 52% { transform: translate(-73px,-6px) scale(1.04); } }
+@keyframes snake-sway { 25% { transform: rotate(-18deg); } 75% { transform: rotate(24deg); } }
+@keyframes snake-coil-up { 25% { transform: scale(.85,1.12); } 75% { transform: scale(1.05,.92); } }
+@keyframes snake-flick-tongue { 0%,22%,46%,65%,100% { transform: scaleX(.1); opacity: 0; } 30%,53% { transform: scaleX(1); opacity: 1; } }
+
+[data-animal="lion"][data-phase="intro"] .zoo-animal-art { animation: lion-step 4s ease-in-out infinite; }
+[data-animal="lion"][data-phase="intro"] :is(.lion-forepaw,.lion-hindpaw,.lion-foreleg-far,.lion-hindleg-far) { animation: zoo-show-step .66s ease-in-out infinite; }
+[data-animal="lion"][data-phase="intro"] .zoo-contact-shadow { animation: lion-shadow 4s ease-in-out infinite; }
+[data-animal="lion"][data-phase="middle"] .zoo-animal-art { transform-origin: 280px 190px; animation: lion-stretch 4s ease-in-out infinite; }
+[data-phase="middle"] .lion-forepaw { animation: lion-paw 4s ease-in-out infinite; }
+.lion-ball { animation: lion-ball 4s ease-in-out infinite; }
+[data-phase="finale"] .lion-head { animation: lion-mane 2.5s ease-in-out infinite; }
+[data-phase="finale"] .lion-roar { display: block; transform-origin: 181px 117px; animation: lion-roar 2.5s ease infinite; }
+[data-phase="finale"] .lion-ruff { transform-origin: 181px 102px; animation: zoo-rush .36s infinite; }
+.roar-waves { transform-origin: 183px 105px; animation: roar-waves 2.5s ease-out infinite; }
+@keyframes lion-step {
+  0%,100% { transform: translateX(62px) scale(.84); }
+  27% { transform: translateX(42px) scale(.9,.71); }
+  41% { transform: translate(10px,-47px) rotate(4deg) scale(.94); }
+  55% { transform: translateX(-31px) rotate(-6deg) scale(1.03,.86); }
+  70% { transform: translateX(-37px); }
+}
+@keyframes lion-shadow { 0%,100% { transform: translateX(62px); } 41% { transform: scale(.5); } 62% { transform: translateX(-37px); } }
+@keyframes lion-stretch { 21%,70% { transform: rotate(-11deg) scale(1.04,.85); } 34%,79% { transform: rotate(-5deg); } }
+@keyframes lion-paw { 18%,67% { transform: rotate(39deg); } 32%,79% { transform: rotate(-18deg); } }
+@keyframes lion-ball {
+  0%,100% { transform: translate(62px,183px); }
+  19%,69% { transform: translate(130px,182px) rotate(220deg); animation-timing-function: ease-out; }
+  32%,82% { transform: translate(81px,91px) rotate(70deg); animation-timing-function: ease-in; }
+  47%,97% { transform: translate(51px,183px); }
+}
+@keyframes lion-mane {
+  0%,100% { transform: rotate(-9deg); }
+  23%,62% { transform: rotate(8deg) scale(1.09); }
+  33%,48% { transform: rotate(4deg) scale(1.13); }
+}
+@keyframes lion-roar { 0%,13%,72%,100% { transform: scaleY(.1); opacity: 0; } 22%,60% { transform: scaleY(1); opacity: 1; } }
+@keyframes roar-waves { 0%,15% { transform: scale(.68); opacity: 0; } 29% { opacity: 1; } 56%,100% { transform: scale(1.53); opacity: 0; } }
+
 @keyframes elephant-reach-and-curl {
   0%,100% { d: path("M154 126C152 146 139 172 117 155"); }
   24%,33% { d: path("M154 126C150 161 123 173 108 188"); }
@@ -685,110 +988,9 @@ body[data-screen="zoo"] .tb-btn { background: #e8eddd; box-shadow: none; }
   74% { opacity: .93; transform: scale(.86); }
   81%,100% { opacity: 0; transform: translateY(-9px) scale(1.33); }
 }
-@keyframes elephant-spray { 18%,37% { transform: rotate(8deg); } 52%,76% { transform: rotate(2deg); } 67%,85% { transform: rotate(7deg); } }
-@keyframes zoo-water-arc { 0%,18%,92%,100% { opacity: 0; } 30%,82% { opacity: 1; } 100% { stroke-dashoffset: -70; } }
-@keyframes giraffe-parade { 26% { transform: translate(22px,-5px); } 50% { transform: translate(37px,0); } 76% { transform: translate(18px,-5px); } }
-@keyframes giraffe-nod { 48% { transform: rotate(-12deg); } }
-@keyframes zoo-parade-marks { 0%,100% { opacity: 0; } 20%,77% { opacity: .95; } }
-@keyframes seal-balance { 22%,86% { transform: translateY(-10px) rotate(13deg); } }
-@keyframes zoo-bounce { 50% { transform: translate(4px,-30px); } }
-@keyframes elephant-fill { 24%,70% { transform: rotate(-38deg); } 82% { transform: rotate(-22deg); } }
-@keyframes elephant-finale { 24%,76% { transform: rotate(10deg); } 55% { transform: rotate(2deg); } }
-@keyframes giraffe-look { 32% { transform: rotate(-9deg); } 65% { transform: rotate(6deg); } }
-@keyframes giraffe-bow { 38%,60% { transform: rotate(-19deg); } }
-@keyframes seal-catch { 25% { transform: translateY(-12px) rotate(13deg); } 60% { transform: translateY(-4px) rotate(6deg); } }
-@keyframes zoo-toss { 0%,9% { transform: translate(-17px,-68px) scale(.8); opacity: 0; } 18%,100% { opacity: 1; } 70% { transform: translate(4px,-10px); } }
-@keyframes seal-finale { 24%,80% { transform: translateY(-8px) rotate(10deg); } 52% { transform: translate(4px,-10px) rotate(13deg); } }
-@keyframes zoo-ball-balance { 20%,80% { transform: translate(3px,1px); } 55% { transform: translate(8px,-5px); } }
-@keyframes zoo-ripple { 0% { opacity: 0; transform: scale(.52); } 25% { opacity: .86; } 100% { opacity: 0; transform: scale(1.28); } }
-@keyframes panda-hold { 30%,70% { transform: rotate(15deg) translate(-8px,-4px); } }
-@keyframes panda-roll {
-  0% { transform: translateX(-18px) rotate(0); }
-  20% { transform: translateX(-5px) rotate(-18deg); }
-  72% { transform: translateX(53px) rotate(360deg); }
-  100% { transform: translateX(-18px) rotate(360deg); }
-}
-@keyframes panda-wave { 22%,76% { transform: rotate(160deg); } 47% { transform: rotate(185deg); } }
-@keyframes penguin-walk {
-  0%,100% { transform: translateX(-13px) rotate(-4deg); }
-  25% { transform: translateX(-1px) rotate(6deg); }
-  50% { transform: translateX(13px) rotate(-6deg); }
-  75% { transform: translateX(2px) rotate(5deg); }
-}
-@keyframes penguin-slide {
-  0%,100% { transform: translateX(-36px); }
-  22% { transform: translate(-25px,-7px) rotate(57deg); }
-  72% { transform: translate(56px,-14px) rotate(73deg); }
-  85% { transform: translate(46px,-9px) rotate(9deg); }
-}
-@keyframes penguin-jump { 18% { transform: translateY(5px) scaleY(.95); } 49% { transform: translateY(-29px) rotate(-11deg); } 78% { transform: translateY(2px); } }
-@keyframes zoo-wingbeat { 50% { transform: rotate(-24deg) scaleY(.7); } }
-@keyframes parrot-stretch { 31%,65% { transform: rotate(-31deg) scale(1.15); } }
-@keyframes parrot-flight {
-  0%,100% { transform: translate(-52px,13px) rotate(-9deg); }
-  30% { transform: translate(24px,-31px) rotate(12deg); }
-  56% { transform: translate(94px,-29px) rotate(-13deg); }
-  75% { transform: translate(20px,-43px) rotate(-2deg); }
-}
-@keyframes parrot-settle { 27% { transform: translateY(4px) rotate(9deg); } 58% { transform: translateY(-4px) rotate(-5deg); } }
-@keyframes kangaroo-crouch { 25%,67% { transform: translateY(5px) scaleY(.87) rotate(-5deg); } }
-@keyframes kangaroo-bounds {
-  0% { transform: translateX(-72px); }
-  13% { transform: translate(-49px,-40px) rotate(-8deg); }
-  24% { transform: translate(-35px,0) scaleY(.94); }
-  36% { transform: translate(-6px,-47px) rotate(-10deg); }
-  51% { transform: translate(19px,0) scaleY(.94); }
-  64% { transform: translate(52px,-37px) rotate(-8deg); }
-  77% { transform: translateX(69px); }
-  89% { transform: translate(1px,-50px) rotate(6deg); }
-  100% { transform: translateX(-72px); }
-}
-@keyframes kangaroo-tail { 28%,75% { transform: rotate(-12deg); } 50% { transform: rotate(7deg); } }
-@keyframes dolphin-swim { 0%,100% { transform: translate(-38px,26px) rotate(-5deg); } 52% { transform: translate(42px,12px) rotate(7deg); } }
-@keyframes dolphin-leap {
-  0%,100% { transform: translate(-67px,31px) rotate(18deg); }
-  32% { transform: translate(-31px,-13px) rotate(22deg); }
-  49% { transform: translate(3px,-45px) rotate(-5deg); }
-  74% { transform: translate(69px,23px) rotate(-24deg); }
-}
-@keyframes dolphin-splash { 26% { transform: rotate(-15deg) translate(16px,16px); } 64% { transform: rotate(8deg) translate(7px,8px); } }
-@keyframes dolphin-fluke { 50% { transform: rotate(-24deg); } }
-@keyframes lion-step { 0% { transform: translate(-35px,6px); } 20% { transform: translate(-24px,0); } 44% { transform: translate(-15px,2px); } 64% { transform: translate(-8px,-3px); } }
-@keyframes lion-stretch { 31%,70% { transform: rotate(-11deg) scale(1.03,.9); } }
-@keyframes lion-paw { 36%,70% { transform: rotate(14deg) translateX(-8px); } }
-@keyframes lion-mane { 25%,68% { transform: rotate(-12deg) translateY(-6px); } 40% { transform: rotate(6deg); } 53% { transform: rotate(-6deg); } }
-@keyframes monkey-climb {
-  0%,100% { transform: translate(-50px,0); }
-  28% { transform: translate(-44px,-24px) rotate(-4deg); }
-  57%,70% { transform: translate(-30px,-39px) rotate(3deg); }
-}
-@keyframes monkey-grab-branch { 45% { transform: rotate(49deg); } }
-@keyframes monkey-swing {
-  0%,100% { transform: rotate(35deg) translateY(var(--monkey-swing-lift, 0px)); }
-  50% { transform: rotate(-35deg) translateY(var(--monkey-swing-lift, 0px)); }
-}
-@keyframes monkey-tail-sway { 25% { transform: rotate(24deg); } 75% { transform: rotate(-19deg); } }
-@keyframes monkey-wave {
-  22%,78% { transform: rotate(-12deg); }
-  43% { transform: rotate(8deg); }
-  60% { transform: rotate(-8deg); }
-}
-@keyframes snake-peek {
-  0%,100% { transform: translateY(8px) rotate(-21deg); }
-  37%,70% { transform: rotate(13deg); }
-}
-@keyframes snake-slither {
-  0%,100% { transform: translate(-49px,4px) scaleX(.95); }
-  52% { transform: translate(54px,-2px) scaleX(1.03); }
-}
 @keyframes snake-wave-body {
   25% { d: path("M344 173C324 193 300 177 284 162C265 151 252 165 229 176C219 180 215 169 207 161"); }
   75% { d: path("M344 190C318 148 302 157 284 175C261 193 246 187 229 164C221 154 216 157 207 161"); }
-}
-@keyframes snake-coil-up { 28%,80% { transform: scale(.79,1.13); } 54% { transform: scale(.86,1.06); } }
-@keyframes snake-flick-tongue {
-  0%,22%,46%,65%,100% { transform: scaleX(.1); opacity: 0; }
-  30%,53% { transform: scaleX(1); opacity: 1; }
 }
 
 @media (max-width: 760px) {
@@ -811,5 +1013,8 @@ body[data-screen="zoo"] .tb-btn { background: #e8eddd; box-shadow: none; }
   .zoo-layer-back, .zoo-layer-front { transition: none; transform: none; }
   .zoo-stage[data-petting="true"] .zoo-touch-response { opacity: 1; }
   .zoo-stage[data-unlocked="true"][data-activity=""] .snake-glide { display: none; }
-  [data-activity="show"] .seal-head { transform: translateY(-10px) rotate(13deg); }
+  .lion-ball { transform: translate(93px,175px); }
+  .zoo-butterfly { transform: translate(117px,47px); }
+  [data-phase="middle"] .monkey-vine { transform: translateY(20px); }
+  [data-phase="middle"] .elephant-trunk path, [data-phase="finale"] .elephant-trunk path { d: path("M154 126C144 167 97 159 104 103"); }
 }

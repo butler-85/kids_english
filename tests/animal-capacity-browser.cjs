@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { createServer } = require('./preview.cjs');
+const { createServer, completeAlbum } = require('./preview.cjs');
 (async () => {
   const server = createServer(); await new Promise(r => server.listen(0, '127.0.0.1', r));
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -19,9 +19,9 @@ const { createServer } = require('./preview.cjs');
     page.on('pageerror', e => errors.push(e.message));
     await page.goto('http://127.0.0.1:' + server.address().port);
     await page.waitForFunction(() => window.__abc?.Profiles.mode === 'local');
+    await completeAlbum(page);
     await page.locator('[data-target="farm"]').click();
     await page.evaluate(() => {
-      __abc.Store.mutateLetters(ls => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(L => ls[L] = { correct: 5, seen: 1, wrong: 0 }));
       __abc.Store.farm(f => {
         f.coins = 200; f.animals = []; f.care = {};
         for (let i = 0; i < 5; i++) { const a = __abc.FarmEconomy.addAnimal(f, 'bee'); f.care[a.uid].growth = 5; }

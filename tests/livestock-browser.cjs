@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { createServer } = require('./preview.cjs');
+const { createServer, completeAlbum } = require('./preview.cjs');
 
 (async () => {
   const server = createServer();
@@ -31,13 +31,9 @@ const { createServer } = require('./preview.cjs');
     await page.clock.setFixedTime(day(1));
     await page.goto('http://127.0.0.1:' + server.address().port);
     await page.waitForFunction(() => window.__abc?.Profiles.mode === 'local');
+    await completeAlbum(page);
     await page.locator('[data-target="farm"]').click();
-    await page.evaluate(() => {
-      __abc.Store.farm(f => { f.food = f.water = 30; });
-      __abc.Store.mutateLetters(ls => {
-        for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') ls[letter] = { correct: 5, seen: 5, wrong: 0 };
-      });
-    });
+    await page.evaluate(() => __abc.Store.farm(f => { f.food = f.water = 30; }));
 
     async function select(type) {
       const animal = page.locator('[data-species="' + type + '"]');
@@ -70,8 +66,13 @@ const { createServer } = require('./preview.cjs');
         assert.equal(await page.locator('.care-growth .full').count(), Math.min(date, 5));
         assert.equal(await animal.locator('.farm-creature').getAttribute('data-age'), date < 5 ? 'young' : 'adult');
         if (date >= 5) {
+          const ready = type === 'cow' ? '可以挤牛奶啦' : '可以剪羊毛啦';
+          assert.ok((await page.locator('#care-note').innerText()).includes(ready));
+          assert.ok((await page.locator('.toast .product-notice').last().innerText()).includes(ready));
+          assert.equal(await page.locator('.toast [data-grade], .toast [data-quality]').count(), 0);
           const action = page.locator('#production-slot [data-collect]');
           assert.equal(await action.isEnabled(), true);
+          assert.equal(await page.locator('#production-slot b').innerText(), type === 'cow' ? '牛奶' : '羊毛');
           assert.match(await page.locator('#production-slot').innerText(), /可收获 1 份/);
         }
       }
@@ -92,12 +93,24 @@ const { createServer } = require('./preview.cjs');
       ['sheep', 'shear', 'wool', '.shears', 'shears-sweep'],
       ['cow', 'milk', 'milk', '.milk-stream', 'milk-stream'],
     ]) {
-      await select(type);
+      const animal = await select(type);
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       const collect = page.locator('#farm-quick-care [data-collect]');
+      for (const el of [collect, animal.locator('.livestock-ready'), page.locator('#production-slot')]) {
+        assert.equal(await el.locator('.farm-product').count(), 1);
+        assert.doesNotMatch(await el.innerHTML(), /普通|稀有|顶级|data-grade|data-quality/);
+      }
+      const uid = await animal.getAttribute('data-animal');
+      const grade = await page.evaluate(uid => __abc.Store.farm().business.production[uid].qualities[0], uid);
+      const gradeName = await page.evaluate(q => __abc.FarmEconomy.QUALITY[q], grade);
+      assert.ok(gradeName);
+      await page.locator('#production-slot').screenshot({ path: 'test-results/livestock-ready-' + action + '.png' });
       await collect.click();
       const scene = page.locator('[data-collect-action="' + action + '"]');
       await scene.waitFor();
+      assert.ok((await scene.locator('.livestock-result').textContent()).includes(gradeName));
+      assert.equal(await scene.locator('.farm-product').getAttribute('data-quality'), grade);
+      assert.equal(await page.locator('[data-pickup="' + item + '"]').getAttribute('data-grade'), grade);
       assert.equal(await scene.locator(prop).evaluate(el => getComputedStyle(el).animationName), animation);
       assert.equal(await page.evaluate(item => __abc.FarmEconomy.stock(__abc.Store.farm(), item), item), 0);
       assert.equal(await page.evaluate(item => __abc.FarmEconomy.groundStock(__abc.Store.farm())[item], item), 1);
@@ -110,6 +123,7 @@ const { createServer } = require('./preview.cjs');
       assert.match(await page.locator('#production-slot').innerText(), /当天喂食、喂水/);
       assert.equal(await collect.count(), 0, 'ready quick action disappears after taking one item');
       await page.locator('#farm-map-world [data-pickup="' + item + '"]').click();
+      assert.equal(await page.locator('.toast .product-notice').last().getAttribute('data-grade'), grade);
       assert.equal(await page.evaluate(item => __abc.FarmEconomy.stock(__abc.Store.farm(), item), item), 1);
     }
     assert.equal(await sheep.locator('.farm-creature').getAttribute('data-fleece'), 'short');

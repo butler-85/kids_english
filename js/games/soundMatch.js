@@ -147,14 +147,7 @@ const SoundMatch = (() => {
           Sound.sfx('star');
         }, 1100);
       });
-      if (newSticker) {
-        const it = ABC.byL(target);
-        App.after(() => {
-          App.toast('⭐ ＋ ' + it.emoji + ' ' + it.L);
-          Sound.sfx('star');
-
-        }, 2100);
-      }
+      if (newSticker) Stickers.announce(ABC.byL(target), 2100);
 
       qIndex++;
       renderDots();

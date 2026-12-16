@@ -86,6 +86,10 @@ const Pets = (() => {
     bed.innerHTML = plotContent(p, state);
   }
   function openShop(kind = 'animal', plot = null) { pendingPlot = plot; shopKind = kind; App.show('shop'); }
+  function productToast(html) {
+    document.querySelector('.farm-product-toast')?.remove();
+    App.toast(html, 2600, 'farm-product-toast');
+  }
   function focusProduct(item, id) {
     const drop = FarmMap.focusProduct(item, id);
     if (!drop) return;
@@ -98,14 +102,16 @@ const Pets = (() => {
     const counts = FarmEconomy.groundStock(f);
     const drops = FarmEconomy.groundDrops(f);
     const items = Object.keys(counts).filter(item => counts[item] > 0);
-    layer.innerHTML = drops.map(({ item, id, slot }) => {
-      const { name, icon } = FarmEconomy.ITEMS[item], { x, y } = map.dropSpots[item][slot];
-      return `<button class="farm-ground-item" data-pickup="${item}" data-drop-id="${id}" style="left:${x}px;top:${y}px;--drop-tilt:${(id * 7) % 19 - 9}deg" aria-label="拾取 1 份${name}">
-        <span class="ground-item-icon" aria-hidden="true">${icon}</span></button>`;
+    layer.innerHTML = drops.map(({ item, id, slot, quality }) => {
+      const { name } = FarmEconomy.ITEMS[item], { x, y } = map.dropSpots[item][slot];
+      const grade = quality ? ` data-grade="${quality}"` : '';
+      return `<button class="farm-ground-item"${grade} data-pickup="${item}" data-drop-id="${id}" style="left:${x}px;top:${y}px;--drop-tilt:${(id * 7) % 19 - 9}deg" aria-label="拾取 1 份${FarmEconomy.QUALITY[quality] || ''}${name}">
+        <span class="ground-item-icon" aria-hidden="true">${FarmArt.product(item, quality)}</span></button>`;
     }).join('');
     guide.hidden = !items.length;
     guide.innerHTML = items.length ? '<b aria-hidden="true">🧺 👆</b>' + items.map(item => {
-      const { name, icon } = FarmEconomy.ITEMS[item];
+      const { name } = FarmEconomy.ITEMS[item];
+      const icon = FarmArt.product(item);
       return `<button data-find-product="${item}" aria-label="在地图上找${name}，还有 ${counts[item]} 份"><span aria-hidden="true">${icon}</span></button>`;
     }).join('') : '';
     guide.querySelectorAll('[data-find-product]').forEach(button => {
@@ -124,10 +130,11 @@ const Pets = (() => {
         if (FarmEconomy.groundDrops(updated).some(d => !map.dropSpots[d.item]?.[d.slot])) renderFarmScene();
         else { renderGroundProducts(updated, map); FarmBusiness.mount(); renderCare(); }
         if (hadFocus) document.getElementById('farm-map-viewport').focus({ preventScroll: true });
-        const { icon, word } = FarmEconomy.ITEMS[item];
+        const { word } = FarmEconomy.ITEMS[item];
         Sound.sfx('star');
         Sound.speak(word + '! Into the basket!', { now: false, dedupe: true });
-        App.toast(icon + ' → 🧺');
+        if (picked.quality === 'top') Confetti.celebrate();
+        productToast(FarmBusiness.productNotice(picked, '收好啦！'));
       };
     });
   }
@@ -146,7 +153,7 @@ const Pets = (() => {
         <span class="animal-emote" aria-hidden="true"></span>${FarmArt.animal(type, grown(farm, uid), ready)}<span class="animal-ripple" aria-hidden="true"></span>
       </button>
       ${needs.map(kind => `<button type="button" class="animal-need" data-map-need="${kind}" aria-label="${actionLabel(kind)}">${icons[kind]}</button>`).join('')}
-      ${ready ? '<span class="animal-need livestock-ready" aria-label="可以' + product.label + '">' + FarmEconomy.ITEMS[product.item].icon + '</span>' : ''}
+      ${ready ? '<span class="animal-need livestock-ready" aria-label="可以' + product.label + '">' + FarmArt.product(product.item) + '</span>' : ''}
       <button type="button" class="animal-label" data-map-greet aria-pressed="${selected === uid}" aria-label="和${name}打招呼">${name}</button>
     </div>`;
   }
@@ -244,7 +251,7 @@ const Pets = (() => {
     const quick = document.getElementById('farm-quick-care');
     if (quick && a) {
       quick.innerHTML = `<span class="quick-friend">${animalName(a)}</span><button data-scene-care="pet" aria-label="${petLabel}">🖐️💛</button><button data-scene-care="food" aria-label="${foodActionLabel}" ${today.food ? 'disabled' : ''}>${feedIcon}${today.food ? '✓' : f.food ? '' : '＋'}</button>${needsWater ? `<button data-scene-care="water" aria-label="${today.water ? '今天已' + waterLabel + '，明天再来' : '今天' + waterLabel + '一次'}" ${today.water ? 'disabled' : ''}>💧${today.water ? '✓' : f.water ? '' : '＋'}</button>` : ''}`;
-      if (product?.count) quick.insertAdjacentHTML('beforeend', `<button data-collect="${esc(a.uid)}" aria-label="${product.label}">${FarmEconomy.ITEMS[product.item].icon}</button>`);
+      if (product?.count) quick.insertAdjacentHTML('beforeend', `<button data-collect="${esc(a.uid)}" aria-label="${product.label}">${FarmArt.product(product.item)}</button>`);
       quick.querySelectorAll('[data-scene-care]').forEach(btn => btn.onclick = () => care(btn.dataset.sceneCare));
       FarmBusiness.bindProduction(quick);
     }
@@ -299,7 +306,16 @@ const Pets = (() => {
     if (result.grewUp) {
       document.querySelector('.farm-animal.selected')?.classList.add('just-grown');
       document.querySelector('.care-portrait')?.classList.add('just-grown');
-      Confetti.celebrate(); App.toast('🌱 → 🌼 🎉');
+      Confetti.celebrate();
+      if (!result.product) App.toast('🌱 → 🌼 🎉');
+    }
+    if (result.product) {
+      const { item } = result.product;
+      const { label } = FarmEconomy.PRODUCERS[a.type];
+      const ready = label ? '可以' + label + '啦！' : '产出了' + FarmEconomy.ITEMS[item].name + '！';
+      const notice = `<span class="product-notice" role="status">${FarmArt.product(item)} ${result.grewUp ? '长大啦！' : ''}${ready}</span>`;
+      document.getElementById('care-note').innerHTML = notice;
+      productToast(notice);
     }
   }
 
@@ -393,7 +409,8 @@ const Pets = (() => {
     Object.entries(FarmEconomy.ITEMS).forEach(([key, item]) => {
       const count = FarmEconomy.stock(f, key);
       if (!count) return;
-      rows.push(`<button data-sell="${key}" aria-label="卖出全部${item.name} ${count} 份，获得 ${count * item.price} 金币">${item.icon} ${item.name} ×${count}<span>${coinIcon} ${item.price}/份 → ${coinIcon} ${count * item.price}</span></button>`);
+      const { icon, grades } = FarmBusiness.stockDisplay(f, key);
+      rows.push(`<button data-sell="${key}" aria-label="卖出全部${item.name} ${count} 份，获得 ${count * item.price} 金币">${icon} ${item.name} ×${count}${grades}<span>${coinIcon} ${item.price}/份 → ${coinIcon} ${count * item.price}</span></button>`);
     });
     f.animals.filter(a => grown(f, a.uid) && byId(a.type)).forEach(a => {
       const quote = FarmEconomy.animalQuote(f, a.uid);

@@ -14,6 +14,35 @@ const App = (() => {
 
   function refreshStars() { $('#star-count').textContent = Store.stars; }
 
+  function refreshLocks() {
+    $('.album-lock-notice')?.remove();
+    const locked = !Store.albumComplete();
+    const progress = Store.masteredCount() + '/' + ABC.letters.length;
+    for (const badge of $$('.tile-lock')) {
+      const tile = badge.closest('.tile');
+      tile.classList.toggle('locked', locked);
+      badge.hidden = !locked;
+      if (locked) {
+        badge.textContent = '🔒 贴纸 ' + progress;
+        tile.setAttribute('aria-label', $('.tile-zh', tile).textContent + '未解锁，字母贴纸 ' + progress + '，集齐后解锁');
+      } else {
+        badge.textContent = '';
+        tile.removeAttribute('aria-label');
+      }
+    }
+  }
+
+  function explainLock() {
+    const total = ABC.letters.length;
+    const remaining = total - Store.masteredCount();
+    $('.album-lock-notice')?.remove();
+    toast(`<div role="status">🔒 集齐全部 ${total} 张字母贴纸后解锁
+      <small>还差 ${remaining} 张，就能去农场和动物园啦！</small></div>`, 4000, 'album-lock-notice');
+    if (document.body.dataset.screen === 'home') {
+      Sound.guide(`集齐全部${total}张字母贴纸，就能去农场和动物园啦！还差${remaining}张，加油！`, { dedupe: true });
+    }
+  }
+
   const screenTimers = new Set();
   function after(fn, ms) {
     const id = setTimeout(() => { screenTimers.delete(id); fn(); }, ms);
@@ -21,6 +50,11 @@ const App = (() => {
     return id;
   }
   function show(name) {
+    // 所有入口共用当前档案的贴纸墙进度，进入商店也需要先解锁农场。
+    if (['farm', 'shop', 'zoo'].includes(name) && !Store.albumComplete()) {
+      explainLock();
+      return;
+    }
     screenTimers.forEach(clearTimeout); screenTimers.clear();
     const previous = MODULES[document.body.dataset.screen];
     if (previous && previous.leave) previous.leave();
@@ -32,7 +66,7 @@ const App = (() => {
     document.body.dataset.screen = name;
     $('#topbar').classList.toggle('gate-hidden', name === 'gate'); // 档案选择页隐藏顶栏
     refreshStars();
-    if (name === 'home') { updateWhoChip(); WordPractice.renderHome(); }
+    if (name === 'home') { updateWhoChip(); refreshLocks(); WordPractice.renderHome(); }
     const mod = MODULES[name];
     if (mod && mod.enter) mod.enter();
     window.scrollTo(0, 0);
@@ -58,9 +92,10 @@ const App = (() => {
   }
 
   // 顶部滑出的提示条（新贴纸等）
-  function toast(html, ms = 2600) {
+  function toast(html, ms = 2600, className = '') {
     const t = document.createElement('div');
     t.className = 'toast';
+    if (className) t.classList.add(className);
     t.innerHTML = html;
     document.body.appendChild(t);
     setTimeout(() => t.remove(), ms);
@@ -172,7 +207,7 @@ const App = (() => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  return { show, after, enterAs, refreshStars, toast, flyStar };
+  return { show, after, enterAs, refreshStars, refreshLocks, toast, flyStar };
 })();
 
 // 浏览器自动化测试钩子

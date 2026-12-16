@@ -101,13 +101,7 @@ const MatchCase = (() => {
       Store.addStars(1); earned++;
       App.refreshStars();
 
-      if (newSticker) {
-        const it = ABC.byL(target);
-        App.after(() => {
-          App.toast('⭐ ＋ ' + it.emoji + ' ' + it.L);
-          Sound.sfx('star');
-        }, 900);
-      }
+      if (newSticker) Stickers.announce(ABC.byL(target), 900);
 
       qIndex++;
       renderDots();

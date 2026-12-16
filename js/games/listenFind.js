@@ -103,13 +103,7 @@ const ListenFind = (() => {
           Sound.sfx('star');
         }, 1100);
       });
-      if (newSticker) {
-        App.after(() => {
-          App.toast('⭐ ＋ ' + it.emoji + ' ' + it.L);
-          Sound.sfx('star');
-
-        }, 2100);
-      }
+      if (newSticker) Stickers.announce(it, 2100);
 
       qIndex++;
       renderDots();

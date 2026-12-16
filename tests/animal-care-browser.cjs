@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { resolve } = require('node:path');
-const { createServer } = require('./preview.cjs');
+const { createServer, completeAlbum } = require('./preview.cjs');
 (async () => {
   const server = createServer(); await new Promise(r => server.listen(0, '127.0.0.1', r));
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -17,6 +17,7 @@ const { createServer } = require('./preview.cjs');
     page.on('pageerror', e => errors.push(e.message));
     await page.goto('http://127.0.0.1:' + server.address().port);
     await page.waitForFunction(() => window.__abc?.Profiles.mode === 'local');
+    await completeAlbum(page);
     await page.locator('[data-target="farm"]').click();
     const animals = await page.evaluate(() => {
       __abc.Store.farm(f => {
@@ -216,6 +217,7 @@ const { createServer } = require('./preview.cjs');
         return play.call(this).then(() => { window.filePlayed = this.src; });
       };
     });
+    await completeAlbum(local);
     await local.locator('[data-target="farm"]').click();
     await local.locator('[data-species="chick"] [data-map-greet]').click();
     await local.waitForFunction(() => window.filePlayed?.endsWith('/chick.mp3'));
@@ -227,6 +229,7 @@ const { createServer } = require('./preview.cjs');
     fallback.on('pageerror', e => errors.push(e.message));
     await fallback.route('**/sounds/farm-v1/*.mp3', route => route.fulfill({ status: 404 }));
     await fallback.goto(page.url());
+    await completeAlbum(fallback);
     await fallback.locator('[data-target="farm"]').click();
     await fallback.evaluate(() => {
       window.backupCalls = [];
@@ -274,6 +277,7 @@ const { createServer } = require('./preview.cjs');
     const offlinePage = await offline.newPage();
     await offlinePage.goto(page.url());
     await offlinePage.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await completeAlbum(offlinePage);
     await offline.setOffline(true);
     const range = await offlinePage.evaluate(async () => {
       const part = await fetch('sounds/farm-v1/chick.mp3', { headers: { Range: 'bytes=0-1' } });

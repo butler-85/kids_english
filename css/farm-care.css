@@ -17,6 +17,8 @@
 .farm-quick-care:has([data-collect]) { flex-wrap: wrap; }
 .farm-quick-care button[data-collect], .livestock-ready { background: #fff0b5; border-color: #d7b464; }
 .livestock-production > div { min-width: 0; }
+.livestock-production small { font-size: 13px; color: #795f32; }
+.livestock-production button { font-size: 15px; }
 .farm-dialog.livestock-dialog { width: min(440px, 100%); }
 .livestock-collection { text-align: center; max-width: 340px; margin: 0 auto; }
 .livestock-collection .farm-creature {

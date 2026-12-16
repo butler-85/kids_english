@@ -359,7 +359,19 @@ const Sound = (() => {
     hiss: () => { zooNoise(0, .63, 6500, .32); zooNoise(.38, .3, 5200, .19); },
     chirp: () => { zooNote(0, 1220, 1870, .14, .13); zooNote(.2, 1550, 930, .21, .12); },
     chatter: () => { [0, .16, .4].forEach(at => zooNote(at, 650, 370, .13, .12, 'triangle')); },
-    rumble: () => { zooNote(0, 178, 93, .72, .13, 'sawtooth'); zooNoise(.04, .63, 940, .19); },
+    bounce: () => { zooNote(0, 240, 450, .12, .09); zooNote(.74, 370, 770, .23, .11); footfall(1.88); },
+    roar: () => {
+      zooNoise(0, .42, 670, .19);
+      for (const pitch of [118, 177]) {
+        zooNote(.32, pitch, pitch * 1.6, .52, .11, 'sawtooth');
+        zooNote(.68, pitch * 1.6, pitch * .68, 1.12, .14, 'sawtooth');
+      }
+      zooNoise(.51, 1.26, 1040, .25);
+    },
+    cheer: () => {
+      [0, .18, .37, .54].forEach(at => zooNoise(at, .12, 1950, .33));
+      [659, 784, 988].forEach((pitch, i) => zooNote(.1 + i * .14, pitch, pitch, .27, .1));
+    },
     chime: () => { zooNote(0, 660, 660, .22, .12); zooNote(.13, 880, 880, .32, .12); },
   };
   function zooCue(name) {

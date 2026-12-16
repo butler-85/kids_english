@@ -5,8 +5,58 @@ const vm = require('node:vm');
 const context = vm.createContext({});
 vm.runInContext(fs.readFileSync('js/games/farmEconomy.js', 'utf8') + ';globalThis.E = FarmEconomy;', context);
 const E = context.E;
+context.originalRandom = vm.runInContext('Math.random', context);
 const fresh = () => ({ coins: 50, animals: [], care: {}, food: 0, water: 0, hearts: 0, fruit: {}, plots: Array(6).fill(null) });
 const careTime = (day, hour = 12, minute = 0) => new Date(2026, 10, day, hour, minute).getTime();
+test('one roll per care day survives pending queues, sale, reload, pickup, orders and sale of stock', () => {
+  for (const type of ['chick', 'hen', 'bee', 'shell', 'sheep', 'cow']) {
+    const f = fresh();
+    E.start(f, careTime(1));
+    const { uid } = E.addAnimal(f, type);
+    f.care[uid].growth = E.GROW_MAX;
+    f.food = f.water = 6;
+    const { item, action } = E.PRODUCERS[type];
+    const sequence = ['normal', 'rare', 'top', 'top', 'rare'];
+    const draws = [.749999, .75, .95, .999999, .949999];
+    context.draw = () => { assert.ok(draws.length); return draws.shift(); };
+    vm.runInContext('Math.random = draw', context);
+    try {
+      for (let day = 1; day <= 5; day++) {
+        const now = careTime(day);
+        assert.equal(E.careAnimal(f, uid, 'food', now).product, undefined);
+        const ready = E.careAnimal(f, uid, 'water', now).product;
+        assert.equal(ready.item, item);
+        assert.ok(!('quality' in ready), 'care only announces readiness');
+        assert.ok(!('quality' in E.production(f, uid)), 'no preview of the next quality');
+        assert.ok(E.groundDrops(f).every(drop => !('quality' in drop)));
+        E.syncProducers(f, now);
+        assert.equal(E.careAnimal(f, uid, 'water', now), null);
+      }
+      assert.equal(draws.length, 0);
+      const saved = JSON.parse(JSON.stringify(f)), now = careTime(5);
+      if (action) {
+        assert.equal(E.prepareLivestockProduct(saved, uid).quality, 'normal');
+        assert.equal(E.prepareLivestockProduct(saved, uid).quality, 'rare');
+      }
+      E.sellAnimal(saved, uid, now);
+      const drops = E.groundDrops(JSON.parse(JSON.stringify(saved)));
+      assert.equal(drops.length, sequence.length);
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        if (action && i < 2) assert.equal(d.quality, sequence[i], 'only manually harvested units stay revealed');
+        else assert.ok(!('quality' in d), 'selling an animal does not reveal its unharvested products');
+        assert.equal(E.pickUpProduct(saved, item, now, d.id).quality, sequence[i]);
+      }
+      const amounts = () => ({ ...E.qualityStock(saved, item) });
+      assert.deepEqual(amounts(), { normal: 1, rare: 2, top: 2 });
+      saved.business.orders[0].wants = { [item]: 2 };
+      assert.ok(E.deliver(saved, saved.business.orders[0].id));
+      assert.deepEqual(amounts(), { normal: 0, rare: 1, top: 2 });
+      assert.equal(E.sell(saved, item), 3);
+      assert.deepEqual(amounts(), { normal: 0, rare: 0, top: 0 });
+    } finally { vm.runInContext('Math.random = originalRandom', context); }
+  }
+});
 test('seed batches use the crop price and add only that seed to existing stock', () => {
   for (const crop of ['nut', 'bean', 'corn']) {
     for (const qty of [3, 11, 20]) {
