@@ -18,7 +18,8 @@
 .tile-icon { font-size: 55px; }
 .tile.locked { background: #fffdf3; padding-bottom: 12px; }
 .tile.locked .tile-icon { filter: saturate(.55); }
-.tile-lock { background: #ffedbd; color: #795218; font-size: 13px; font-weight: 700; border-radius: 20px; padding: 4px 10px; }
+.tile-lock, .word-home-lock { background: #ffedbd; color: #795218; font-size: 13px; font-weight: 700; border-radius: 20px; padding: 4px 10px; }
+.word-home-lock { white-space: nowrap; }
 .toast.album-lock-notice {
   width: max-content; max-width: calc(100vw - 24px); padding: 14px clamp(10px, 3vw, 24px);
   background: #fffdf3; border: 2px solid #f1d493; color: #795218; pointer-events: none;
@@ -30,15 +31,16 @@
   width: fit-content; margin: 0 auto 18px; padding: 10px 16px; border-radius: 22px;
   background: #fffdf3; color: #506345; text-align: center; font-size: 16px; font-weight: 700;
 }
+.sticker-goal span { text-wrap: balance; }
 .sticker-goal strong { display: block; margin-top: 3px; font-size: 18px; color: #90581b; }
 .sticker-goal button {
   padding: 8px 16px; min-height: 44px; background: #deefc8; color: #325833;
   border: 0; border-radius: 16px; box-shadow: 0 3px 0 #bed5a2; font-size: 16px; font-weight: 700;
 }
 .toast:has(.album-celebration) { width: max-content; max-width: 92vw; text-align: center; pointer-events: none; }
-.album-celebration { display: block; color: var(--green); font-size: 18px; }
+.album-celebration { display: block; color: var(--green); font-size: 18px; text-wrap: balance; }
 body:has(.play-win) .toast:has(.album-celebration) { display: none; }
-.play-win .album-celebration { font-size: clamp(16px, 4vw, 20px); margin-top: 6px; }
+.play-win .album-celebration { font-size: clamp(15px, 4vw, 20px); margin-top: 6px; }
 @media (max-height: 650px) {
   .play-win:has(.album-celebration) .party-friends { height: 76px; margin-bottom: 6px; }
   .play-win:has(.album-celebration) .party-friends .play-character { width: 64px; height: 72px; }

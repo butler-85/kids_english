@@ -138,6 +138,9 @@ body[data-screen="words"] .tb-btn { background: #e8eddd; box-shadow: none; }
   .word-mode-card strong { font-size: 19px; }
   .word-mode-cue { font-size: 18px; grid-column: 3; grid-row: 1 / 3; }
   .word-home-entry strong { font-size: 18px; }
+  .word-home-entry.locked { padding-inline: 8px 10px; gap: 6px; }
+  .word-home-entry.locked .word-chest { width: 54px; flex-basis: 54px; }
+  .word-home-entry.locked small { font-size: 12px; }
   .word-home-reward { font-size: 17px; }
   .word-treasure-heading { gap: 6px; }
   .word-treasure h2 { font-size: 16px; }

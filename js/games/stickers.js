@@ -1,10 +1,11 @@
-/* 贴纸墙：点击已解锁贴纸可重温发音，集齐后开放农场和动物园。 */
+/* 贴纸墙：点击已解锁贴纸可重温发音，集齐后开放单词探险、农场和动物园。 */
 const Stickers = (() => {
+  const unlockedMessage = '单词探险、农场和动物园已解锁！';
   function announce(it, delay) {
     const complete = Store.albumComplete();
     App.after(() => {
       App.toast('⭐ ＋ ' + it.emoji + ' ' + it.L +
-        (complete ? '<strong class="album-celebration" role="status">🎉 农场和动物园已解锁！</strong>' : ''), complete ? 3800 : 2600);
+        (complete ? '<strong class="album-celebration" role="status">🎉 ' + unlockedMessage + '</strong>' : ''), complete ? 3800 : 2600);
       Sound.sfx('star');
     }, delay);
   }
@@ -12,7 +13,7 @@ const Stickers = (() => {
   function enter() {
     render();
     if (Store.albumComplete()) Sound.speak('Wow! Look at your stickers!');
-    else Sound.guide('集齐字母贴纸，就能去农场和动物园啦！点气球，去找字母吧。');
+    else Sound.guide('集齐字母贴纸，就能玩单词探险，去农场和动物园啦！点气球，去找字母吧。');
   }
 
   function render() {
@@ -22,10 +23,10 @@ const Stickers = (() => {
       '⭐ ' + Store.stars + ' &nbsp;·&nbsp; 🧸 ' + n + ' / ' + ABC.letters.length;
     const goal = document.getElementById('sticker-goal');
     if (Store.albumComplete()) {
-      goal.textContent = '🎉 贴纸集齐啦！农场和动物园已解锁';
+      goal.textContent = '🎉 贴纸集齐啦！' + unlockedMessage;
     } else {
       const hint = missing.length <= 6 ? `<strong>还差 ${missing.join(' · ')}</strong>` : '';
-      goal.innerHTML = `<span>🔒 再集 ${missing.length} 张贴纸，解锁农场和动物园${hint}</span><button>🎈 去找字母</button>`;
+      goal.innerHTML = `<span>🔒 再集 ${missing.length} 张贴纸，解锁单词探险、农场和动物园${hint}</span><button>🎈 去找字母</button>`;
       goal.querySelector('button').onclick = () => App.show('find');
     }
 
@@ -50,5 +51,5 @@ const Stickers = (() => {
     });
   }
 
-  return { enter, announce };
+  return { enter, announce, unlockedMessage };
 })();

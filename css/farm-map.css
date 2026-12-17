@@ -1,6 +1,6 @@
 /* The camera moves one continuous world; animals and crops retain world coordinates. */
 .connected-farm .farm-layout { align-items: start; }
-#farm-map-viewport { position: relative; height: 600px; overflow: clip; border: 6px solid #f5efda; border-radius: 28px; background: #b6c88e; isolation: isolate; touch-action: none; user-select: none; cursor: grab; box-shadow: 0 5px 0 #a8b48b40; }
+#farm-map-viewport { position: relative; height: 600px; overflow: clip; border: var(--rim) solid #f5efda; border-top: 0; border-radius: 0 0 var(--curve) var(--curve); background: var(--verge); isolation: isolate; touch-action: none; user-select: none; cursor: grab; box-shadow: 0 5px 0 #a8b48b40; }
 #farm-map-viewport.is-dragging, #farm-map-viewport.is-dragging * { cursor: grabbing; }
 #farm-map-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; transition: none !important; }
 .connected-landscape { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -62,10 +62,109 @@
 .map-bookmarks b { font-size: 12px; }
 @media (max-width: 1100px) and (min-width: 761px) { .connected-farm .farm-layout { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
-  #farm-map-viewport { height: min(560px, 66svh); min-height: 370px; border-width: 4px; border-radius: 22px; }
+  #farm-map-viewport { height: min(560px, 66svh); min-height: 370px; }
   .map-controls { top: 10px; right: 10px; gap: 7px; }
   .map-guide { top: 10px; left: 10px; padding: 5px 9px; gap: 8px; font-size: 20px; }
   .farm-minimap { width: 96px; height: 70px; right: 10px; bottom: 10px; }
   .map-count { left: 10px; bottom: 10px; font-size: 13px; }
   .map-bookmarks button { flex-direction: column; gap: 2px; min-height: 65px; }
+}
+
+/* Time follows the device clock. Only scenery changes colour, never the controls or the produce. */
+#farm-scene {
+  --rim: 6px; --curve: 28px;
+  --sky-top: #6ac5ed; --horizon: #e7f9ff; --sun: #ffdc55; --halo: #fff4a477; --cloud: #fffef7;
+  --ridge: #97c9b0; --hill: #76b991; --mill: #fff4d8;
+  --grass: #c7e498; --lawn: #b5da87; --verge: #93bc72; --flowers: #d8e998; --road: #f5dda5;
+  --leaf-dark: #599366; --leaf: #75ab69; --leaf-light: #9bc86b;
+  --barn: #d7875e; --roof: #ad5143; --bark: #895f43; --window: #f6e7b7; --fence: #fff7d6;
+  --water: #95e4e4; --water-deep: #65bdcb; --glint: #edffff; --shadow: #45754340;
+}
+#farm-scene[data-light="dawn"] {
+  --sky-top: #acafe4; --horizon: #ffd1af; --sun: #fff5ad; --halo: #fff7af99; --cloud: #fff0da;
+  --ridge: #c596ad; --hill: #9eafb2; --mill: #ffebd3;
+  --grass: #bedbb9; --lawn: #a7d2ad; --verge: #8dbca1; --flowers: #dedfb1; --road: #f4d5b4;
+  --leaf-dark: #518781; --leaf: #71ac8c; --leaf-light: #aaca8f;
+  --barn: #d28e78; --roof: #a05b62; --bark: #835854; --fence: #fff2d5;
+  --water: #ffd8c6; --water-deep: #7cbbcb; --glint: #fff7cf; --shadow: #46588447;
+}
+#farm-scene[data-light="dusk"] {
+  --sky-top: #a270ab; --horizon: #ff9560; --sun: #ffef90; --halo: #ffda5f99; --cloud: #ffd29e;
+  --ridge: #b35c6a; --hill: #975d66; --mill: #ffc487;
+  --grass: #e4b267; --lawn: #cd9e57; --verge: #ad7d54; --flowers: #efba75; --road: #ffc17b;
+  --leaf-dark: #775a55; --leaf: #9d754e; --leaf-light: #d69a4f;
+  --barn: #cd6549; --roof: #793f4a; --bark: #663e43; --window: #fff5aa; --fence: #ffe2ad;
+  --water: #ffd091; --water-deep: #ae7693; --glint: #fff4aa; --shadow: #64386663;
+}
+#farm-scene[data-light="night"] {
+  --sky-top: #15224f; --horizon: #495fa8; --halo: #b8dcff55; --cloud: #8b9ace;
+  --ridge: #344783; --hill: #283869; --mill: #889dc7;
+  --grass: #36597a; --lawn: #326075; --verge: #233d60; --flowers: #456586; --road: #797ba3;
+  --leaf-dark: #183952; --leaf: #24516b; --leaf-light: #38758a;
+  --barn: #80566b; --roof: #442f53; --bark: #392c4b; --window: #fffab3; --fence: #95acce;
+  --water: #517fb7; --water-deep: #1a426f; --glint: #b0e4ff; --shadow: #10173566;
+}
+.farm-sky {
+  position: relative; overflow: hidden; height: 104px; isolation: isolate; pointer-events: none;
+  border: var(--rim) solid #f5efda; border-bottom: 0; border-radius: var(--curve) var(--curve) 0 0;
+  background: linear-gradient(var(--sky-top), var(--horizon) 75%);
+}
+[data-light="dawn"] .farm-sky { background: linear-gradient(var(--sky-top), #ffc8c3 47%, #fff0c5 80%); }
+[data-light="dusk"] .farm-sky { background: linear-gradient(var(--sky-top), #f68168 41%, #ffbc62 76%); }
+.farm-time {
+  position: absolute; top: 13px; left: 14px; display: flex; align-items: center; gap: 9px;
+  padding: 5px 14px; color: #374f55; background: #fffff1df; border-radius: 18px;
+  font-size: 16px; font-variant-numeric: tabular-nums; line-height: 1.6;
+}
+[data-light="night"] .farm-time { background: #162653; color: #fff5c5; }
+.farm-orbit { position: absolute; inset: 0 108px; }
+.farm-orbit svg {
+  position: absolute; left: var(--orbit-x); top: var(--orbit-y); transform: translate(-50%, -50%);
+  height: 76%; aspect-ratio: 1; color: var(--sun); overflow: visible;
+  background: radial-gradient(closest-side, var(--halo), transparent);
+  filter: drop-shadow(0 0 12px var(--halo));
+}
+.farm-moon, .farm-stars, .map-lamp, .map-fireflies { display: none; }
+[data-light="night"] :is(.farm-moon, .farm-stars, .map-fireflies, .map-lamp), [data-light="dusk"] .map-lamp { display: block; }
+[data-light="night"] .farm-sun, [data-light="night"] .map-sunbeams { display: none; }
+[data-light="night"] .farm-moon { height: 59%; }
+.farm-stars i {
+  position: absolute; width: 3px; height: 3px; background: #fffce2; border-radius: 50%;
+  box-shadow: 0 0 4px #caf3ff;
+}
+.farm-stars i:nth-child(4n) { width: 10px; height: 10px; clip-path: polygon(50% 0, 64% 37%, 100% 50%, 64% 63%, 50% 100%, 36% 63%, 0 50%, 36% 37%); }
+.farm-hills { position: absolute; inset: 0; width: 100%; height: 100%; }
+.farm-clouds { fill: var(--cloud); opacity: .78; }
+[data-light="night"] .farm-clouds { opacity: .13; }
+.farm-windmill { position: absolute; right: 2%; bottom: 9%; height: 66%; color: var(--leaf-dark); }
+.farm-sails { transform-origin: 66px 31px; transform: rotate(28deg); }
+.map-shadow { transform: skewX(var(--shadow-skew)) scaleY(var(--shadow-height)); }
+.map-actors .farm-animal:not(:is([data-species="shell"], [data-species="fish"]))::before {
+  background: var(--shadow); transform: translateX(var(--shadow-offset));
+}
+.pond-reflection { transform: translate(calc(1315px - 8 * var(--shadow-offset)), 1000px); }
+.map-sunbeams { opacity: .26; }
+[data-light="dawn"] .map-sunbeams { opacity: .9; }
+[data-light="dusk"] .map-sunbeams { opacity: .9; transform: translateX(1760px) scaleX(-1); }
+[data-light="night"] .map-crops .garden-bed {
+  background: repeating-linear-gradient(0deg, #826878 0 13px, #775c6f 13px 16px);
+  border-color: #9a8292; border-bottom-color: #493850; box-shadow: 0 3px 0 #12285255;
+}
+@media (prefers-reduced-motion: reduce) {
+  .connected-landscape *, .farm-sky * { transition-property: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .farm-sails { animation: farm-wind 24s linear infinite; }
+  .farm-stars i { animation: farm-shimmer 3s ease-in-out infinite alternate; }
+  .map-fireflies > g > g { animation: farm-glow 4s ease-in-out infinite alternate; }
+}
+@keyframes farm-wind { to { transform: rotate(388deg); } }
+@keyframes farm-shimmer { to { opacity: .36; } }
+@keyframes farm-glow { from { opacity: .25; } to { transform: translate(7px, -11px); } }
+@media (max-width: 760px) {
+  #farm-scene { --rim: 4px; --curve: 22px; }
+  .farm-sky { height: 76px; }
+  .farm-time { font-size: 13px; gap: 5px; padding: 4px 8px; top: 9px; left: 9px; }
+  .farm-orbit { left: 94px; right: 10px; }
+  .farm-windmill { height: 48%; bottom: 1%; left: 7%; right: auto; }
 }

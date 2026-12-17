@@ -56,6 +56,7 @@ const Pets = (() => {
       if (document.hidden) return;
       const now = Date.now();
       if (renderedCareDay !== FarmEconomy.careDay(now)) renderFarmScene();
+      FarmMap.updateLight(now);
       const f = Store.farm();
       document.querySelectorAll('.garden-bed').forEach(btn => {
         const p = f.plots[+btn.dataset.plot];
@@ -173,7 +174,8 @@ const Pets = (() => {
         <div id="farm-business-header"></div>
         <div class="farm-layout">
           <div class="farm-world">
-            <div id="farm-scene"><div id="farm-map-viewport" tabindex="0" role="region" aria-label="完整农场地图，可以拖动、双指缩放，或用方向键移动">
+            <div id="farm-scene">${FarmMap.sky()}
+            <div id="farm-map-viewport" tabindex="0" role="region" aria-label="完整农场地图，可以拖动、双指缩放，或用方向键移动">
               <div id="farm-map-world" style="width:${map.width}px;height:${map.height}px">
                 ${FarmMap.art(map)}
                 <div class="farm-herd life-area map-actors" role="group" aria-label="农场里的全部小伙伴">${animals.map(a => mapAnimal(f, a, now)).join('')}</div>

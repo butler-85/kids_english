@@ -16,6 +16,7 @@ const App = (() => {
 
   function refreshLocks() {
     $('.album-lock-notice')?.remove();
+    WordPractice.renderHome();
     const locked = !Store.albumComplete();
     const progress = Store.masteredCount() + '/' + ABC.letters.length;
     for (const badge of $$('.tile-lock')) {
@@ -32,14 +33,15 @@ const App = (() => {
     }
   }
 
-  function explainLock() {
+  function explainLock(name) {
     const total = ABC.letters.length;
     const remaining = total - Store.masteredCount();
+    const destination = name === 'words' ? '玩单词探险领金币' : '去农场和动物园';
     $('.album-lock-notice')?.remove();
     toast(`<div role="status">🔒 集齐全部 ${total} 张字母贴纸后解锁
-      <small>还差 ${remaining} 张，就能去农场和动物园啦！</small></div>`, 4000, 'album-lock-notice');
+      <small>还差 ${remaining} 张，就能${destination}啦！</small></div>`, 4000, 'album-lock-notice');
     if (document.body.dataset.screen === 'home') {
-      Sound.guide(`集齐全部${total}张字母贴纸，就能去农场和动物园啦！还差${remaining}张，加油！`, { dedupe: true });
+      Sound.guide(`集齐全部${total}张字母贴纸，就能${destination}啦！还差${remaining}张，加油！`, { dedupe: true });
     }
   }
 
@@ -51,8 +53,8 @@ const App = (() => {
   }
   function show(name) {
     // 所有入口共用当前档案的贴纸墙进度，进入商店也需要先解锁农场。
-    if (['farm', 'shop', 'zoo'].includes(name) && !Store.albumComplete()) {
-      explainLock();
+    if (['words', 'farm', 'shop', 'zoo'].includes(name) && !Store.albumComplete()) {
+      explainLock(name);
       return;
     }
     screenTimers.forEach(clearTimeout); screenTimers.clear();
@@ -66,7 +68,7 @@ const App = (() => {
     document.body.dataset.screen = name;
     $('#topbar').classList.toggle('gate-hidden', name === 'gate'); // 档案选择页隐藏顶栏
     refreshStars();
-    if (name === 'home') { updateWhoChip(); refreshLocks(); WordPractice.renderHome(); }
+    if (name === 'home') { updateWhoChip(); refreshLocks(); }
     const mod = MODULES[name];
     if (mod && mod.enter) mod.enter();
     window.scrollTo(0, 0);

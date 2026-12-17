@@ -117,7 +117,7 @@ const GameUI = (() => {
     // 整轮结算会覆盖答题提示，把本轮新解锁的消息留在结算卡上。
     if (!albumCompleteAtStart && Store.albumComplete()) {
       root.querySelector('#play-win-title').innerHTML =
-        '🎉 贴纸集齐啦！<small class="album-celebration">农场和动物园已解锁！</small>';
+        '🎉 贴纸集齐啦！<small class="album-celebration">' + Stickers.unlockedMessage + '</small>';
     }
     root.querySelector('[data-act="again"]').onclick = () => { root.innerHTML = ''; again(); };
     root.querySelector('[data-act="home"]').onclick = () => App.show('home');

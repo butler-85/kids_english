@@ -41,6 +41,7 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     }
     async function finishRound() { for (let i = (await state()).index; i < 6; i++) await answer(); }
 
+    await completeAlbum(page);
     await page.locator('.word-home-entry').click();
     assert.equal(await page.locator('[data-word-mode]').count(), 3);
     assert.equal(await coins(), 20);
@@ -111,6 +112,14 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     assert.equal(await page.evaluate(() => __abc.Store.farm().wordPractice.words.egg.picture.independent), 0);
     assert.equal(await page.evaluate(() => __abc.Store.farm().wordPractice.words.egg.picture.wrong), 1);
 
+    await page.evaluate(() => {
+      window.__dictations = [];
+      const speak = __abc.Sound.speakSeq;
+      __abc.Sound.speakSeq = (lines, gap, opts, done) => {
+        if (opts?.once) __dictations.push({ lines, gap });
+        return speak(lines, gap, opts, done);
+      };
+    });
     await start('spell');
     assert.equal(await page.locator('[data-word-letter]').count(), 26);
     assert.equal(await page.locator('.word-prompt .word-picture').count(), 0, 'dictation has no picture clue');
@@ -128,13 +137,11 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     await finishRound();
     assert.equal(await coins(), 416);
     assert.equal(await page.evaluate(() => __abc.Store.stars), 0, 'word learning does not change letter progression');
-    assert.equal(await page.evaluate(() => __abc.Store.masteredCount()), 0);
-    assert.equal(await page.locator('.word-win [data-word-action="zoo"]').count(), 0);
-    await page.locator('.word-win [data-word-action="stickers"]').click();
-    assert.equal(await page.locator('#sticker-goal').isVisible(), true);
-    await completeAlbum(page);
-    await menu();
-    await action('zoo').click();
+    assert.equal(await page.evaluate(() => __abc.Store.masteredCount()), 26);
+    const words = await page.locator('.word-win .word-learned-list span').allTextContents();
+    assert.equal(words.length, 6);
+    assert.deepEqual(await page.evaluate(() => __dictations), words.map(word => ({ lines: [word, word], gap: 450 })));
+    await page.locator('.word-win [data-word-action="zoo"]').click();
     await page.locator('[data-zoo-action="admit"]').click();
     await page.locator('[data-zoo-action="confirm"]').click();
     assert.equal(await coins(), 56, 'daily practice can fund the first elephant admission');
@@ -168,20 +175,25 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     await action('listen').click();
     assert.equal(await page.evaluate(() => __abc.Sound.muted), false, 'explicit listening recovers audio');
     await page.locator('[data-word-choice="' + (await state()).target + '"]').click();
-    await page.evaluate(() => { __abc.Store.bind('word-second', { letters: {} }, false); __abc.App.show('words'); });
+    await page.evaluate(() => {
+      __abc.Store.bind('word-second', { letters: {} }, false);
+      __abc.App.show('home');
+      __abc.App.show('words');
+    });
     await page.waitForTimeout(1100);
     assert.equal(await coins(), 20);
     assert.equal(await state(), null, 'an old profile’s pending answer cannot advance the new child’s game');
-    assert.equal(await page.locator('.word-chest-stop.done').count(), 0);
-    assert.equal(await action('zoo').count(), 0);
-    assert.equal(await action('stickers').isVisible(), true);
+    assert.equal(await page.evaluate(() => document.body.dataset.screen), 'home');
+    assert.equal(await page.locator('.word-home-lock').isVisible(), true);
+    assert.equal(await page.evaluate(() => __abc.Store.farm().wordPractice), undefined);
     await page.evaluate(() => __abc.App.show('farm'));
-    assert.equal(await page.evaluate(() => document.body.dataset.screen), 'words');
+    assert.equal(await page.evaluate(() => document.body.dataset.screen), 'home');
     assert.match(await page.locator('.album-lock-notice').innerText(), /还差 26 张/);
     await completeAlbum(page);
     await page.evaluate(() => __abc.App.show('farm'));
     await page.locator('#farm-learn').click();
     assert.equal(await page.locator('[data-word-mode]').count(), 3);
+    assert.equal(await page.locator('.word-chest-stop.done').count(), 0);
 
     // Prefer a six-letter word after independent practice, and check narrow touch geometry.
     await page.evaluate(() => __abc.Store.farm(f => {

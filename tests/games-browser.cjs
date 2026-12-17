@@ -113,7 +113,7 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     }
     await page.locator('.play-win').waitFor();
     assert.equal(await page.evaluate(() => __abc.Store.masteredCount()), 26);
-    assert.equal(await page.locator('.play-win .album-celebration').innerText(), '农场和动物园已解锁！');
+    assert.equal(await page.locator('.play-win .album-celebration').innerText(), '单词探险、农场和动物园已解锁！');
     await page.screenshot({ path: 'test-results/unlock-round.png', animations: 'disabled' });
     await page.locator('[data-act="farm"]').click();
     await page.locator('#farm-business-header').waitFor();

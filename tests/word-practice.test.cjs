@@ -2,11 +2,26 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const context = vm.createContext({ ABC: { helpers: { shuffle: a => a.reverse() } } });
+const context = vm.createContext({ ABC: { helpers: { shuffle: a => a.reverse() } }, Store: { albumComplete: () => true } });
 vm.runInContext(fs.readFileSync(require.resolve('../js/games/wordPractice.js'), 'utf8'), context);
 const W = vm.runInContext('WordPractice', context);
 const now = new Date(2026, 10, 30, 23, 59).getTime();
 const round = (id, mode = 'listen', solved = 6) => ({ id, mode, solved });
+
+test('locking an album blocks new rewards without clearing the wallet or the daily claims', () => {
+  const f = { coins: 50 };
+  W.claimRound(f, round('first'), now);
+  const saved = JSON.stringify(f);
+  context.Store.albumComplete = () => false;
+  try {
+    assert.equal(W.rewardStatus(f, now).next, 0);
+    for (const mode of Object.keys(W.MODES)) assert.equal(W.claimRound(f, round(mode, mode), now).coins, 0);
+    assert.equal(JSON.stringify(f), saved);
+  } finally { context.Store.albumComplete = () => true; }
+  assert.equal(W.claimRound(f, round('repeat'), now).coins, 0);
+  assert.equal(W.claimRound(f, round('second', 'spell'), now).coins, 100);
+  assert.equal(f.coins, 250);
+});
 
 test('six completed questions unlock a shared 100/100/200 daily reward, exactly once', () => {
   const f = { coins: 20, animals: ['existing'], care: { existing: { growth: 2 } } };

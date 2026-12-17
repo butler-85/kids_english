@@ -3,7 +3,7 @@ const WordPractice = (() => {
   const MODES = {
     listen: { title: '听词找图', cue: '🔊 → 🖼️', icon: '👂', guide: '听一个单词，找到它的图片。', friend: 'bear' },
     picture: { title: '看图拼词', cue: '🖼️ → 🔤', icon: '🧩', guide: '看看图片，听一听。点字母拼单词，填满就知道拼对了没有。小灯泡可以帮忙。', friend: 'rabbit' },
-    spell: { title: '听词拼写', cue: '🔊 → 🔤', icon: '✏️', guide: '这次没有图片。仔细听，点字母拼单词，填满就知道拼对了没有。', friend: 'cat' },
+    spell: { title: '听词拼写', cue: '🔊 × 2 → 🔤', icon: '✏️', guide: '每个单词会读两遍。仔细听，点字母拼出单词。', friend: 'cat' },
   };
   const WORDS = [
     ['cat','猫','🐱','animal','farm'], ['dog','狗','🐶','animal','farm'], ['hen','母鸡','🐔','animal','farm'],
@@ -24,7 +24,8 @@ const WordPractice = (() => {
     const day = dayKey(now), saved = f.wordPractice?.daily;
     const rounds = saved?.day >= day && Array.isArray(saved.rounds) ? saved.rounds : [];
     const completed = Math.min(REWARDS.length, rounds.length);
-    return { day, completed, claimed: rounds.map(r => r.mode), earned: rounds.reduce((sum, r) => sum + r.coins, 0), next: saved?.day > day ? 0 : REWARDS[completed] || 0 };
+    const next = !Store.albumComplete() || saved?.day > day ? 0 : REWARDS[completed] || 0;
+    return { day, completed, claimed: rounds.map(r => r.mode), earned: rounds.reduce((sum, r) => sum + r.coins, 0), next };
   }
   function available(status, mode) {
     return status.next > 0 && !status.claimed.includes(mode);
@@ -75,11 +76,16 @@ const WordPractice = (() => {
   }
   let round = null, ticker = null, sequence = 0, displayDay = '', lastMode = 'listen';
   const root = () => document.getElementById('word-practice-body');
-  const current = token => !!token && round === token && token.profile === Store.profileId && document.body.dataset.screen === 'words';
+  const current = token => !!token && round === token && token.profile === Store.profileId && document.body.dataset.screen === 'words' && Store.albumComplete();
   function renderHome() {
     const box = document.getElementById('word-practice-home'); if (!box) return;
-    const status = rewardStatus(Store.farm());
-    box.innerHTML = `<button class="word-home-entry" aria-label="单词探险，听词找图、看图拼词、听词拼写，今天还有 ${3 - status.completed} 个奖励宝箱">${chest(status.completed === 3)}<span><strong>单词探险</strong><small>🔊 → 🧩 → 🦒</small></span><span class="word-home-reward">${status.next ? coin(status.next) : '✓ ✓ ✓'}<small>${status.next ? '下一箱' : '今日已领'}</small></span><span aria-hidden="true">›</span></button>`;
+    if (!Store.albumComplete()) {
+      const progress = Store.masteredCount() + '/' + ABC.letters.length;
+      box.innerHTML = `<button class="word-home-entry locked" aria-label="单词探险未解锁，字母贴纸 ${progress}，集齐后解锁">${chest(false)}<span><strong>单词探险</strong><small>背单词领金币</small></span><span class="word-home-lock">🔒 贴纸 ${progress}</span></button>`;
+    } else {
+      const status = rewardStatus(Store.farm());
+      box.innerHTML = `<button class="word-home-entry" aria-label="单词探险，听词找图、看图拼词、听词拼写，今天还有 ${3 - status.completed} 个奖励宝箱">${chest(status.completed === 3)}<span><strong>单词探险</strong><small>🔊 → 🧩 → 🦒</small></span><span class="word-home-reward">${status.next ? coin(status.next) : '✓ ✓ ✓'}<small>${status.next ? '下一箱' : '今日已领'}</small></span><span aria-hidden="true">›</span></button>`;
+    }
     box.querySelector('button').onclick = () => App.show('words');
   }
   function bindDestination(container) {
@@ -100,6 +106,7 @@ const WordPractice = (() => {
   }
   function guide() { Sound.guide('每种游戏每天可以开一个宝箱，玩完六题就能打开。看提示或拼错一次，宝箱少一个金币。钱包里的金币不会少哦！'); }
   function enter() {
+    if (!Store.albumComplete()) return;
     renderMenu(); guide();
     clearInterval(ticker);
     ticker = setInterval(() => {
@@ -110,16 +117,18 @@ const WordPractice = (() => {
   }
   function leave() { round = null; clearInterval(ticker); ticker = null; }
   function start(mode) {
-    if (!MODES[mode]) return;
+    if (!MODES[mode] || !Store.albumComplete() || document.body.dataset.screen !== 'words') return;
     Sound.stop(); document.getElementById('overlay-root').innerHTML = '';
     lastMode = mode;
     round = { id: Date.now().toString(36) + '-' + (++sequence) + '-' + Math.random().toString(36).slice(2), profile: Store.profileId, mode, words: chooseWords(Store.farm(), mode), index: 0, solved: 0, deductions: 0, busy: true };
     question();
   }
-  function speakWord(token = round, explicit = false) {
+  function speakWord(token, { explicit = false, now = true } = {}) {
     if (!current(token) || token.hint || token.done) return;
     if (explicit && Sound.muted) document.getElementById('btn-mute').click();
-    Sound.speak(token.target.word, { once: true });
+    const word = token.target.word;
+    if (token.mode === 'spell') Sound.speakSeq([word, word], 450, { once: true, now });
+    else Sound.speak(word, { once: true, now });
   }
   function updateBonus(token, deduct = false) {
     const status = rewardStatus(Store.farm());
@@ -177,11 +186,11 @@ const WordPractice = (() => {
       task.querySelector('[data-word-action="help"]').onclick = () => showHint(token);
       task.querySelector('[data-word-action="try"]').onclick = () => hideHint(token);
     }
-    task.querySelector('[data-word-action="listen"]').onclick = () => speakWord(token, true);
-    if (token.index === 0) {
-      Sound.guide(mode.guide);
-      Sound.speak(w.word, { once: true, now: false });
-    } else speakWord(token);
+    const replay = task.querySelector('[data-word-action="listen"]');
+    if (token.mode === 'spell') replay.setAttribute('aria-label', '再听两遍单词');
+    replay.onclick = () => speakWord(token, { explicit: true });
+    if (token.index === 0) Sound.guide(mode.guide);
+    speakWord(token, { now: token.index !== 0 });
     window.scrollTo(0, 0);
   }
   function feedback(pictureText, label) {
