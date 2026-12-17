@@ -66,7 +66,10 @@ body[data-screen="farm"] [data-screen="farm"].screen.active { position: relative
 .business-tip { background: #f1f0df; border-radius: 14px; padding: 14px; margin-bottom: 0; }
 .inventory-heading { font-size: 15px; margin: 22px 0 13px; }
 .farm-product { width: 1.25em; height: 1.25em; vertical-align: middle; pointer-events: none; }
-.product-grades { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; font-size: 13px; }
+.product-grades { display: flex; justify-content: center; gap: 6px 12px; flex-wrap: wrap; font-size: 13px; text-align: center; }
+.product-grades small, .harvest-items button > small { display: block; font-size: 12px; color: #625e45; }
+.product-grades > small { flex-basis: 100%; }
+.harvest-items .product-grades { margin-top: 6px; }
 .product-grades b, .product-notice { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .product-grades .farm-product { font-size: 16px; }
 .product-notice { font-size: clamp(16px, 4.5vw, 22px); color: #415e66; }

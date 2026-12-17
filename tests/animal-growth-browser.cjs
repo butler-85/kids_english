@@ -26,7 +26,11 @@ const { createServer, completeAlbum } = require('./preview.cjs');
       __abc.Store.farm(f => {
         f.animals = []; f.care = {}; f.food = f.water = 100;
         for (const type of ['chick', 'cat', 'dog', 'bee', 'shell', 'fish']) {
-          const young = __abc.FarmEconomy.addAnimal(f, type), adult = __abc.FarmEconomy.addAnimal(f, type);
+          const young = __abc.FarmEconomy.addAnimal(f, type);
+          // An older save can still contain both generations of the same pet.
+          const adult = { type, uid: 'legacy-' + type };
+          f.animals.push(adult);
+          f.care[adult.uid] = { ...f.care[young.uid] };
           for (let day = 2; day >= 0; day--) {
             const now = new Date(Date.now()); now.setDate(now.getDate() - day);
             for (const kind of ['food', 'water']) __abc.FarmEconomy.careAnimal(f, adult.uid, kind, +now);

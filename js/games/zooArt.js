@@ -476,19 +476,88 @@ const ZooArt = (() => {
     },
   };
   const flowingWater = '<path d="M0 158Q56 146 115 160t130-1 205-6v85H0Z" fill="#a3cfd3"/><path d="M0 183q76-18 158-5t167 5 125-11v66H0Z" fill="#88b8c9"/><path d="M0 219q89-23 168-11t140 6 142-8v32H0Z" fill="#77aabb"/><path d="M18 177h54m271-9h65m-204 35h42m-209 16h26m285 4h28m-58-31h42" stroke="#daefe8" stroke-width="3" fill="none" stroke-linecap="round"/>';
-  const environments = {
-    elephant: { sky: ['#b9dbd5', '#f2e6bc'], sun: [322, 43, 23, '#f7d992'] },
-    giraffe: { sky: ['#c8e4ec', '#fff0c6'], sun: [83, 44, 22, '#f7d58a'] },
-    monkey: { sky: ['#77a69d', '#c6d6ad'], forest: true },
-    panda: { sky: ['#d7e6e2', '#eef1dc'], forest: true },
-    penguin: { sky: ['#b9dbea', '#ecf7fb'], sun: [337, 43, 19, '#fff5d0'] },
-    parrot: { sky: ['#a3d9cf', '#e1efd2'], forest: true },
-    kangaroo: { sky: ['#eed1ae', '#fae4bf'], sun: [132, 44, 25, '#f3b96c'] },
-    snake: { sky: ['#a5b9a3', '#e5dec1'], forest: true },
-    lion: { sky: ['#efc38f', '#ffe2a9'], sun: [350, 53, 31, '#edaa62'] },
-    seal: { sky: ['#cbdedb', '#f3efd6'] },
-    dolphin: { sky: ['#cbdedb', '#f3efd6'] },
-  };
+  // The resident is the only full exhibit in the page. Thumbnails use the bare animal art.
+  const forestTypes = new Set(['monkey', 'panda', 'parrot', 'snake']);
+  const lightingDefs = `
+    <linearGradient id="zoo-sky" gradientUnits="userSpaceOnUse" x2="0" y2="133">
+      <stop stop-color="var(--z-zenith)"/><stop offset=".6" stop-color="var(--z-sky)"/><stop offset="1" stop-color="var(--z-horizon)"/>
+    </linearGradient>
+    <linearGradient id="zoo-mist" gradientUnits="userSpaceOnUse" x2="0" y2="177">
+      <stop stop-color="var(--z-horizon)" stop-opacity="0"/><stop offset=".68" stop-color="var(--z-horizon)" stop-opacity=".38"/>
+      <stop offset="1" stop-color="var(--z-horizon)" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="zoo-halo">
+      <stop stop-color="var(--z-glow)" stop-opacity=".9"/><stop offset=".4" stop-color="var(--z-glow)" stop-opacity=".4"/>
+      <stop offset="1" stop-color="var(--z-glow)" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="zoo-lamplight">
+      <stop stop-color="#fff9b2"/><stop offset=".25" stop-color="#ffcb5b" stop-opacity=".56"/><stop offset="1" stop-color="#ff9b46" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="zoo-rays" x2="0" y2="1">
+      <stop stop-color="var(--z-glow)" stop-opacity="0"/><stop offset=".18" stop-color="var(--z-glow)" stop-opacity=".6"/>
+      <stop offset="1" stop-color="var(--z-glow)" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="zoo-aurora" x2="0" y2="1">
+      <stop stop-color="#769bff" stop-opacity="0"/><stop offset=".77" stop-color="#52edcb" stop-opacity=".5"/><stop offset="1" stop-color="#b3fae5" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="zoo-dawn" color-interpolation-filters="sRGB">
+      <feColorMatrix values=".91 .03 0 0 .04   0 .86 .08 0 .04   .09 .09 .78 0 .1   0 0 0 1 0"/>
+    </filter>
+    <filter id="zoo-dusk" color-interpolation-filters="sRGB">
+      <feColorMatrix values="1 .12 0 0 .03   .09 .71 0 0 .02   .09 0 .5 0 .08   0 0 0 1 0"/>
+    </filter>
+    <filter id="zoo-night" color-interpolation-filters="sRGB">
+      <feColorMatrix values=".29 0 0 0 .02   0 .39 .09 0 .03   .08 .09 .37 0 .17   0 0 0 1 0"/>
+    </filter>`;
+
+  function sky(type) {
+    const forest = forestTypes.has(type);
+    const cloud = '<path d="M0 10Q2 4 11 5Q19-7 32 3Q45 0 50 10Z"/>';
+    return `<rect x="-6" y="-4" width="462" height="310" fill="url(#zoo-sky)"/>
+      <g class="zoo-starlight">
+        ${type === 'penguin' ? '<path fill="url(#zoo-aurora)" d="M0-8H450V34Q395 99 316 69T163 68Q48 112 0 61Z"/>' : ''}
+        <g fill="#fffde6">${Array.from({length:42}, (_,i) =>
+          `<g transform="translate(${(17+i*113)%447} ${6+i*37%91})">${i%6
+            ? `<circle r="${.65+i%4*.21}" opacity="${.57+.1*(i%5)}"/>`
+            : '<path d="M0-4L1-1L4 0 1 1 0 4-1 1-4 0-1-1Z"/>'}</g>`).join('')}</g>
+      </g>
+      <g class="zoo-orbit">
+        <circle r="84" fill="url(#zoo-halo)"/>
+        <g class="zoo-sun">
+          <circle r="21" fill="var(--z-sun)"/>
+          <path d="M0-27v-5M19-19l4-4M27 0h5M19 19l4 4M0 27v5M-19 19l-4 4M-27 0h-5M-19-19l-4-4" stroke="var(--z-sun)" stroke-width="2.8" stroke-linecap="round"/>
+        </g>
+        <path class="zoo-moon" d="M6-19A20 20 0 1 0 20 9A17 17 0 0 1 6-19M17-17l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5Z" fill="#fff6ce"/>
+      </g>
+      ${forest ? '' : `<g class="zoo-clouds" fill="var(--z-cloud)">
+        <g transform="translate(26 24) scale(1.14)">${cloud}</g><g transform="translate(335 18) scale(1.42)">${cloud}</g>
+        <path d="M21 43h76M302 45h35" stroke="var(--z-cloud)" stroke-width="3" stroke-linecap="round"/>
+      </g>`}
+      ${!forest && type !== 'penguin' ? '<path d="M-6 124Q40 89 91 108T207 103T316 102T456 98V167H-6Z" fill="var(--z-ridge)"/>' : ''}`;
+  }
+
+  function eveningLights(type) {
+    if (type === 'penguin') {
+      return `<g class="zoo-ice-light" fill="var(--z-glow)">
+        <ellipse cx="219" cy="197" rx="177" ry="52" fill="url(#zoo-halo)" opacity=".42"/>
+        ${[[86,184],[115,202],[337,186],[311,229],[396,160],[28,151]].map(([x,y]) =>
+          `<path transform="translate(${x} ${y})" d="M0-6L1-1 5 0 1 1 0 6-1 1-5 0-1-1Z"/>`).join('')}
+      </g>`;
+    }
+    return `<g class="zoo-lanterns">
+      ${[[type === 'panda' ? 68 : 34,222],[414,214]].map(([x,y]) => `<g transform="translate(${x} ${y})">
+        <ellipse cy="19" rx="31" ry="9" fill="url(#zoo-lamplight)" opacity=".7"/>
+        <path d="M0 19V0" stroke="#513342" stroke-width="4"/>
+        <circle cy="-3" r="40" fill="url(#zoo-lamplight)"/>
+        <path d="M-6-10H6L4 3H-4Z" fill="#fff8bf" stroke="#8a5039" stroke-width="1.5"/>
+        <path d="M-9-10L0-17 9-10ZM-5 3H5V5H-5Z" fill="#522e46"/>
+      </g>`).join('')}
+    </g>
+    <g class="zoo-fireflies">${Array.from({length:forestTypes.has(type) ? 18 : 10},(_,i) =>
+      `<g transform="translate(${i%2 ? 333+i*23%105 : 12+i*37%105} ${90+i*47%115})">
+        <g style="animation-delay:-${i%8*.53}s"><circle r="9" fill="url(#zoo-lamplight)"/><circle r="1.6" fill="#fffad2"/></g>
+      </g>`).join('')}</g>`;
+  }
   function tree(x, y, scale, color) {
     return `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M0 70V11m0 37-19-23m19 16 20-17" fill="none" stroke="#9a845e" stroke-width="7" stroke-linecap="round"/><path d="M-43 21q2-27 21-25 12-22 29-1 28-9 38 20-27 17-57 8-18 8-31-2Z" fill="${color}"/><path d="M-35 14q9-15 25-12 25-8 44 9-30-11-69 3" fill="#d7dca4" opacity=".52"/></g>`;
   }
@@ -526,19 +595,19 @@ const ZooArt = (() => {
       ${dryGrass([17,62,104,344,418,443],216,'#a1a56a')}
       <path d="M139 227h48m139-9h36m-310 12h28" stroke="#c4b47e" stroke-width="2" stroke-linecap="round"/>`;
     if (type === 'monkey') return `
-      <path d="M0 53q32-40 79-15 28-39 72-12 43-18 65 18 54-32 86 5 48-45 86-20 36-17 62 14v195H0Z" fill="#7fa88d"/>
+      <path d="M0 53Q34 18 70 47Q102 34 136 70Q179 48 223 89Q262 53 297 77Q329 39 371 59Q412 12 450 44V238H0Z" fill="#7fa88d"/>
       <path d="M0 117q52-35 98-6t104 3 124-12 124 5v131H0Z" fill="#5e947b"/>
       <path d="M0 187q115-27 218 1t232-12v62H0Z" fill="#86aa83"/>
       <path d="M12 238q21-83 12-163L18-5h32l3 89q-8 81 21 154Zm386 0q20-91 9-164L402-5h30l-5 99q-5 94 23 144Z" fill="#8c795d"/>
       <path d="M34 11q12 82-3 146m387-145q-9 91 4 141" fill="none" stroke="#b39d73" stroke-width="5" stroke-linecap="round"/>
       <g class="habitat-vines" fill="none" stroke="#436f59" stroke-width="4" stroke-linecap="round"><path d="M90-10q-19 87 12 143M342-10q31 86 1 132"/></g>
-      <path d="M0 0h450v31q-31 22-72-3-31 22-65-4-30 14-60-7-34 18-67-1-25 24-58 8-39 23-65 7Q24 51 0 32Z" fill="#4f8969"/>
+      <path d="M0 0H146Q138 16 121 17Q93 50 63 31Q24 51 0 32ZM304 0H450V31Q419 53 378 28Q340 47 319 21Z" fill="#4f8969"/>
       <path d="M3 3q55 27 100-2m224 0q54 27 120 2" fill="none" stroke="#7ca975" stroke-width="9" stroke-linecap="round"/>
       <path d="M57 205q53-11 116-10 89 0 208-28" fill="none" stroke="#927653" stroke-width="13" stroke-linecap="round"/>
       <path d="M57 201q62-10 120-9 67 3 184-24" fill="none" stroke="#ba9968" stroke-width="4" stroke-linecap="round"/>
       ${fern(28,235,.9,'#47795d')}${fern(417,235,1.1,'#447a5b')}${sprouts([90,326,363],231,'#b0c38d')}`;
     if (type === 'snake') return `
-      <path d="M0 60q66-26 118-4t102 8 130-21 100 24v171H0Z" fill="#acbfa0"/>
+      <path d="M0 72Q66 46 118 74T220 79T350 68T450 77V238H0Z" fill="#acbfa0"/>
       <path d="M21-4h15l17 138-14 37Zm363 0h20l-8 146-13 20Z" fill="#8c9678"/>
       <path d="M0 159q89-26 183-4t267-14v97H0Z" fill="#b8b68d"/>
       <path d="M328 149q3-48 35-65 32-4 47 21l40 54v52H334Z" fill="#9ba28c"/>
@@ -565,7 +634,7 @@ const ZooArt = (() => {
       <path d="M50 190q11-4 26 0m277 29q13-2 22-1m-179 13h27" fill="none" stroke="#c7e5dd" stroke-width="3" stroke-linecap="round"/>`;
     if (type === 'panda') {
       const canes = [12,33,61,89,114,343,368,391,419,442].map((x,i) => `<g opacity="${i % 2 ? .8 : 1}"><path d="M${x} 214V${9+i%4*13}" stroke="${i%2?'#91af7a':'#668d6a'}" stroke-width="${i%2?6:8}"/><path d="M${x-4} 56h8m-8 43h8m-8 43h8m-8 43h8" stroke="#d1ddad" stroke-width="2"/><path d="M${x} 80q-26-4-31-22 19 1 31 22m0 35q24-24 35-17-7 18-35 17m0 43q-18-19-30-12 5 12 30 12" fill="#749e70"/></g>`).join('');
-      return `<path d="M0 146q22-83 50-62 33-84 61-12 28 69 59 1 29-73 68-14 40 68 67 8 30-63 67-16 46 39 78 47v140H0Z" fill="#b4cbc0"/>
+      return `<path d="M0 146Q22 63 50 84Q83 0 111 72Q135 138 174 94Q211 43 251 103Q285 142 311 78Q342 9 372 51Q408 90 450 98V238H0Z" fill="#b4cbc0"/>
       <path d="M0 132q73-9 137 6t143-1 170 4v28H0Z" fill="#e6ede0" opacity=".75"/>
       <path d="M0 190q99-28 222-8t228-6v62H0Z" fill="#b8c9a1"/>
       ${canes}
@@ -575,7 +644,7 @@ const ZooArt = (() => {
       ${sprouts([24,84,378,434],233,'#74936a')}`;
     }
     if (type === 'parrot') return `
-      <path d="M0 86q44-49 83-11 38-51 78-11 51-45 96 0 55-40 93-5 57-37 100-2v181H0Z" fill="#87bba1"/>
+      <path d="M0 86Q44 37 83 75Q121 46 161 83Q212 48 257 89Q312 49 350 79Q407 20 450 57V238H0Z" fill="#87bba1"/>
       <path d="M0 151q57-37 108-7t123-6 117 0 102-5v105H0Z" fill="#68a78a"/>
       <path d="M17 238Q53 144 42 19m382 219Q392 141 414 4" fill="none" stroke="#9b8b62" stroke-width="16"/>
       <g fill="#458d70"><path d="M45 21Q0 4-8 61q32-27 53-40m0 0Q83-9 117 30 0-1-72-9m0 0Q97 31 103 86 0-1-58-65m0 0Q7 39 1 105q0-1 44-84M412 10Q359-6 333 37q37-15 79-27m0 0q37 1 51 57-27-28-51-57m0 0q-48 27-58 74 29-20 58-74"/></g>
@@ -648,7 +717,7 @@ const ZooArt = (() => {
   }
   function depthForeground(type) {
     if (type === 'penguin') return `<path d="m-12 268 33-38 42 13 26 40-13 17H0Zm360 32 27-38 51-17 28 17v38Z" fill="url(#zoo-rock-penguin)"/><path d="m-12 268 33-38 42 13 26 40-53-17Zm389-6 51-17 28 17-37 11Z" fill="#f1fbfc"/>`;
-    const forest = ['monkey','panda','parrot','snake'].includes(type);
+    const forest = forestTypes.has(type);
     return (type === 'snake' ? '<path fill-rule="evenodd" d="m322 204 14-37 35-10 30 26 9 27-44 14ZM339 201q1-34 22-38 21 7 27 36Z" fill="url(#zoo-rock-snake)"/>' : '') + depthRock(32,267,forest ? .76 : .92,type) + depthRock(427,254,.78,type) +
       (forest ? fern(13,299,1.35,'#365d49') + fern(432,294,1.2,'#416e51') : dryGrass([4,40,411,445],286,type === 'kangaroo' ? '#819273' : '#929252')) +
       (type === 'panda' ? '<path d="M43 300 28 153m27 147L48 174" stroke="#426e50" stroke-width="7"/><path d="m26 189 9-1m-6 31 9-1m-7 31 9-1m6-35 8-1m-5 31 8-1" stroke="#bdd2a2" stroke-width="2"/>' : '');
@@ -686,28 +755,34 @@ const ZooArt = (() => {
     </g>`;
   }
   function scene(type, preyId, { unlocked = false, feeding = false, showing = false, interactive = false, label = '' } = {}) {
-    const environment = environments[type];
     const prey = type === 'lion' && huntPrey[preyId];
     const meal = feeding && food[type] ? `<g class="zoo-serve">${food[type]}</g>` : '';
     const layers = Object.entries(showing ? showProps[type] : {}).map(([phase, art]) => `<g class="zoo-show-layer" data-for-phase="${phase}">${art}</g>`).join('');
     const colors = terrainColors[type];
     return `<svg class="zoo-scene-art" viewBox="0 0 450 300" ${interactive ? `role="group" aria-label="${label}的生活场景"` : 'aria-hidden="true"'} focusable="false">
       <defs>
-        <linearGradient id="zoo-sky-${type}" x2="0" y2="1"><stop stop-color="${environment.sky[0]}"/><stop offset="1" stop-color="${environment.sky[1]}"/></linearGradient>
+        ${lightingDefs}
         <linearGradient id="zoo-ground-${type}" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="${colors[0]}"/><stop offset="1" stop-color="${colors[1]}"/></linearGradient>
         <linearGradient id="zoo-bank-${type}" x2="0" y2="1"><stop stop-color="${colors[1]}"/><stop offset="1" stop-color="${colors[2]}"/></linearGradient>
         <linearGradient id="zoo-rock-${type}" x2="1" y2="1"><stop stop-color="${type === 'penguin' ? '#d6eff3' : '#c6c1a2'}"/><stop offset="1" stop-color="${type === 'penguin' ? '#7bb2ca' : '#878c73'}"/></linearGradient>
         <linearGradient id="zoo-water-${type}" x2=".5" y2="1"><stop stop-color="#a3d2cb"/><stop offset="1" stop-color="#5896a6"/></linearGradient>
-        <radialGradient id="zoo-shadow-${type}"><stop stop-color="#233e37" stop-opacity=".29"/><stop offset="1" stop-color="#233e37" stop-opacity="0"/></radialGradient>
-        <linearGradient id="zoo-haze-${type}" x2="0" y2="1"><stop stop-color="${environment.sky[0]}" stop-opacity=".04"/><stop offset="1" stop-color="${environment.sky[1]}" stop-opacity=".28"/></linearGradient>
+        <radialGradient id="zoo-shadow-${type}"><stop stop-color="var(--z-shadow)" stop-opacity=".46"/><stop offset="1" stop-color="#233e37" stop-opacity="0"/></radialGradient>
       </defs>
       <g class="zoo-camera">
-      <g class="zoo-layer-back" aria-hidden="true"><rect width="450" height="300" fill="url(#zoo-sky-${type})"/>
-      ${environment.sun ? `<circle cx="${environment.sun[0]}" cy="${environment.sun[1]}" r="${environment.sun[2]}" fill="${environment.sun[3]}"/>` : ''}
-      ${environment.forest ? '' : '<path d="M225 48q2-9 13-8 10-12 23-3 12-2 16 11ZM15 67q1-6 10-5 5-12 16-6 9-3 14 11Z" fill="#fffaf0" opacity=".7"/>'}
-      <g class="zoo-habitat" data-habitat="${type}">${habitat(type, Boolean(prey))}</g>
-      <rect width="450" height="238" fill="url(#zoo-haze-${type})"/></g>
-      <g class="zoo-layer-ground" aria-hidden="true">${depthGround(type)}${prey ? '' : depthFixtures(type)}</g>
+      <g class="zoo-layer-back" aria-hidden="true">
+        ${sky(type)}
+        <g class="zoo-habitat" data-habitat="${type}">${habitat(type, Boolean(prey))}</g>
+        <rect class="zoo-mist" width="450" height="180" fill="url(#zoo-mist)"/>
+      </g>
+      <g class="zoo-layer-ground" aria-hidden="true">
+        <g class="zoo-land">${depthGround(type)}${prey ? '' : depthFixtures(type)}</g>
+        <g class="zoo-light-shafts">
+          <path d="M-13 0H14L98 250H-93ZM23 0H29L146 250H119ZM-36 0H-24L-130 250H-183Z" fill="url(#zoo-rays)"/>
+        </g>
+        <ellipse class="zoo-light-pool" rx="168" ry="53" fill="url(#zoo-halo)"/>
+        ${type === 'elephant' ? '<g class="zoo-reflection"><ellipse cx="65" cy="193" rx="32" ry="24" fill="url(#zoo-halo)"/><path d="M53 177h27m-34 6h20m-7 10h25m-26 8h14m-20 9h26m-22 7h8" stroke="var(--z-glow)" stroke-width="2" stroke-linecap="round"/></g>' : ''}
+        ${eveningLights(type)}
+      </g>
       <g transform="translate(0 18)"><g class="zoo-roam">
         ${layers}${prey || ''}
         <g class="zoo-entrance">

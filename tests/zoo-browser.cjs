@@ -52,6 +52,13 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     });
     const action = name => page.locator(`[data-zoo-action="${name}"]`);
     const tab = name => page.locator(`[data-zoo-animal="${name}"]`);
+    const select = async id => {
+      if (!await tab(id).count()) {
+        const area = id === 'penguin' ? 'ocean' : ['monkey', 'panda', 'parrot', 'snake'].includes(id) ? 'forest' : 'grassland';
+        await page.locator('[data-zoo-zone="' + area + '"]').click();
+      }
+      await tab(id).click();
+    };
     const zoo = page.locator('section[data-screen="zoo"]');
     const stage = page.locator('.zoo-stage');
     const greetWithMouse = async () => {
@@ -70,8 +77,8 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     await completeAlbum(page);
     await page.locator('[data-target="zoo"]').click();
     assert.equal(await zoo.isVisible(), true);
-    assert.equal(await page.locator('[data-zoo-animal]').count(), 9);
-    assert.equal(await page.locator('.zoo-animal-thumb').count(), 9);
+    assert.equal(await page.locator('[data-zoo-animal]').count(), 4);
+    assert.equal(await page.locator('.zoo-animal-thumb').count(), 4);
     assert.equal(await tab('seal').count(), 0);
     assert.equal(await tab('dolphin').count(), 0);
     assert.equal(await action('admit').isDisabled(), true);
@@ -90,7 +97,7 @@ const { createServer, completeAlbum } = require('./preview.cjs');
       f.zoo = owned;
     }), aquariumResidents);
     await page.locator('[data-panel="zoo"]').click();
-    assert.equal(await stage.getAttribute('data-animal'), 'elephant', 'a retired species cannot open as the default tab');
+    assert.equal(await stage.getAttribute('data-animal'), 'dolphin', 'the returning dolphin keeps its existing admission');
     assert.match(await page.locator('#zoo-wallet').innerText(), /7276/);
     assert.equal(await balance(), 7276, 'opening a legacy save does not rebill or refund admissions');
     assert.deepEqual(await holdings(), aquariumResidents);
@@ -109,7 +116,7 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     ];
     fs.mkdirSync('test-results', { recursive: true });
     for (const [id, admission, feed, show, feedAnimations, showAnimations] of residents) {
-      await tab(id).click();
+      await select(id);
       assert.equal(await stage.getAttribute('data-animal'), id);
       assert.equal(await action('pet').count(), 0, 'locked animals have no greeting target');
       assert.equal(await stage.evaluate(el => el.getAnimations({ subtree: true }).length), 0, 'each locked habitat has no activity');
@@ -315,7 +322,7 @@ const { createServer, completeAlbum } = require('./preview.cjs');
       ...Object.fromEntries(residents.map(([id]) => [id, true])),
     });
     assert.equal(await balance(), 56);
-    await tab('monkey').click();
+    await select('monkey');
     await action('feed').click();
     assert.equal(await balance(), 36, 'feeding again after reopening charges the same price');
     await page.waitForFunction(() => document.querySelector('.zoo-stage').dataset.activity === '');
@@ -326,7 +333,7 @@ const { createServer, completeAlbum } = require('./preview.cjs');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 320, height: 640 });
-    await tab('elephant').click();
+    await select('elephant');
     await greetWithMouse();
     assert.equal(await stage.evaluate(el => el.getAnimations({ subtree: true }).length), 0, 'reduced motion also applies to greetings');
     assert.equal(await stage.locator('.zoo-touch-response').evaluate(el => getComputedStyle(el).opacity), '1');
@@ -360,6 +367,7 @@ const { createServer, completeAlbum } = require('./preview.cjs');
       __abc.Store.farm(f => { f.coins = 1000; });
       __abc.App.show('zoo');
     });
+    await touch.locator('[data-zoo-zone="forest"]').tap();
     await touch.locator('[data-zoo-animal="parrot"]').tap();
     await touch.locator('[data-zoo-action="admit"]').tap();
     await touch.locator('[data-zoo-action="confirm"]').tap();

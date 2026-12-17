@@ -19,7 +19,8 @@
 .map-crops .garden-bed { position: absolute; min-height: 0; border-radius: 14px; pointer-events: auto; touch-action: none; }
 .map-crops .garden-bed .bed-icon { font-size: 29px; }
 .map-crops .garden-bed > .bed-status { font-size: 11px; }
-.map-drops { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+/* A focused harvest must win hit testing immediately, even over a moving animal. */
+.map-drops { position: absolute; inset: 0; pointer-events: none; z-index: 0; transition-property: none; }
 .map-drops:focus-within { z-index: 2; }
 .farm-ground-item {
   position: absolute; transform: translate(-50%, -50%); isolation: isolate;

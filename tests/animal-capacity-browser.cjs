@@ -70,18 +70,29 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     await buy('shell', 'SHELL');
     assert.equal((await capacity('shell')).count, 1);
     // Capacity can change during narration: the final transaction must recheck before deducting.
-    await page.evaluate(() => __abc.Store.farm(f => { for (let i = 0; i < 5; i++) __abc.FarmEconomy.addAnimal(f, 'cat'); }));
     await page.locator('[data-item="cat"]').click();
     await page.evaluate(() => __abc.Store.farm(f => __abc.FarmEconomy.addAnimal(f, 'cat')));
     const beforeStale = await coins();
     for (const ch of 'CAT') await page.locator('[data-ch="' + ch + '"]').click();
     await page.waitForFunction(() => !document.querySelector('.farm-dialog'));
-    assert.equal((await capacity('cat')).count, 6);
+    assert.equal((await capacity('cat')).count, 1);
     assert.equal(await coins(), beforeStale);
     assert.equal(await page.locator('#purchase-home').count(), 0);
+    await buy('dog', 'DOG');
+    assert.equal(await coins(), beforeStale - 12);
+    for (const type of ['cat', 'dog']) {
+      assert.deepEqual(await capacity(type), { count: 1, limit: 1, full: true, remaining: 0 });
+      const pet = page.locator('[data-item="' + type + '"]');
+      assert.equal(await pet.getAttribute('aria-disabled'), 'true');
+      assert.equal(await pet.locator('.capacity-slots i').count(), 1);
+      await pet.dispatchEvent('click');
+      assert.equal(await page.locator('.spelling-dialog').count(), 0);
+      assert.equal(await coins(), beforeStale - 12);
+    }
     await page.reload();
     await page.waitForFunction(() => window.__abc?.Profiles.mode === 'local');
     await page.evaluate(() => __abc.Pets.openShop());
+    for (const type of ['cat', 'dog']) assert.equal((await capacity(type)).remaining, 0);
     assert.equal((await capacity('bee')).count, 6);
     assert.equal(await page.locator('[data-item="bee"]').getAttribute('aria-disabled'), 'true');
     await page.setViewportSize({ width: 320, height: 844 });

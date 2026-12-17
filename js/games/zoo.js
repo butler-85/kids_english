@@ -10,6 +10,21 @@ const Zoo = (() => {
     kangaroo: { name: '袋鼠', english: 'Kangaroo', food: '嫩草', feedIcon: '🌿', performance: '草地三连跳', acts: ['宝宝探头', '飞越三朵花', '母子摇摆舞'], prices: { admit: 1200, feed: 28, show: 64 } },
     snake: { name: '蛇', english: 'Snake', food: '鸟蛋', feedIcon: '🥚', performance: '萤火虫之夜', acts: ['萤火虫亮了', '蜿蜒追光', '盘起跳舞'], prices: { admit: 680, feed: 32, show: 72 } },
     lion: { name: '狮子', english: 'Lion', performance: '狮王登台', acts: ['跃上岩台', '扑打星星球', '狮王大吼'], prices: { admit: 1520, feed: 36, show: 80 } },
+    crocodile: { name: '鳄鱼', english: 'Crocodile', food: '小鱼', feedIcon: '🐟', performance: '河湾响铃', acts: ['贴着水面潜行', '甩尾跃起碰铃', '金铃挑战，水中探头'], prices: { admit: 980, feed: 26, show: 52 } },
+    turtle: { name: '乌龟', english: 'Turtle', food: '菜叶', feedIcon: '🥬', performance: '鼻尖上的蝴蝶', acts: ['慢慢爬上木头', '蝴蝶来了，缩头', '再探头，停在鼻尖'], prices: { admit: 420, feed: 14, show: 28 } },
+    eel: { name: '电鳗', english: 'Electric eel', food: '小虾', feedIcon: '🦐', performance: '河底灯光秀', acts: ['波浪游进夜河', '电光点亮 E、E、L', '三盏灯一起亮'], prices: { admit: 1080, feed: 30, show: 60 } },
+    dolphin: { name: '海豚', english: 'Dolphin', food: '小鱼', feedIcon: '🐟', performance: '穿越泡泡环', acts: ['甩尾加速', '跃出水面穿环', '飞越金环，出水问好'], prices: { admit: 1280, feed: 32, show: 64 } },
+    otter: { name: '海獭', english: 'Sea otter', food: '贝壳', feedIcon: '🐚', performance: '贝壳藏了什么', acts: ['仰躺着抱住贝壳', '用石头敲三下', '珍珠落在鼻尖'], prices: { admit: 760, feed: 22, show: 44 } },
+    peacock: { name: '孔雀', english: 'Peacock', food: '谷粒', feedIcon: '🌾', performance: '羽毛烟花', acts: ['抖抖冠羽', '一层层展开尾屏', '眼斑依次闪亮'], prices: { admit: 880, feed: 24, show: 48 } },
+    octopus: { name: '章鱼', english: 'Octopus', food: '小虾', feedIcon: '🦐', performance: '八爪鼓手', acts: ['伸出腕足试音', '左右轮流敲鼓', '三面鼓一起响'], prices: { admit: 1160, feed: 28, show: 56 } },
+    archerfish: { name: '射水鱼', english: 'Archerfish', food: '小虫', feedIcon: '🐛', performance: '水滴神射手', acts: ['瞄准树上的靶子', '连发水柱', '金星落下，星星雨'], prices: { admit: 620, feed: 18, show: 36 } },
+    chameleon: { name: '变色龙', english: 'Chameleon', food: '小虫', feedIcon: '🐛', performance: '树枝上的魔术师', acts: ['眼睛追踪小飞虫', '换上彩色条纹', '弹舌捕虫，卷起尾巴'], prices: { admit: 720, feed: 20, show: 40 } },
+  };
+  const ZONES = {
+    grassland: { name: '草原馆', icon: '🌾', ids: ['elephant', 'giraffe', 'lion', 'kangaroo'] },
+    forest: { name: '森林馆', icon: '🌳', ids: ['monkey', 'panda', 'parrot', 'snake', 'peacock', 'chameleon'] },
+    wetland: { name: '湿地馆', icon: '🐊', ids: ['crocodile', 'turtle', 'eel', 'archerfish'] },
+    ocean: { name: '海洋馆', icon: '🌊', ids: ['penguin', 'dolphin', 'otter', 'octopus'] },
   };
   const LION_PREY = [
     { id: 'rabbit', name: '兔子', icon: '🐇' },
@@ -47,10 +62,10 @@ const Zoo = (() => {
   const coins = amount => `<span class="zoo-coins"><span class="coin-icon" aria-hidden="true">●</span> ${amount}<small>金币</small></span>`;
   const owns = (farm, id) => farm.zoo?.[id] === true;
   const root = () => document.getElementById('zoo-body');
-  let selected, confirming, activity, message, playback;
+  let selected, confirming, activity, message, playback, lightTimer, wild;
   let preyIndex = 0;
   const currentPrey = () => selected === 'lion' ? LION_PREY[preyIndex] : null;
-  const feedDuration = prey => prey ? HUNT_DURATION : FEED_DURATION;
+  const feedDuration = prey => prey ? HUNT_DURATION : ZooWild.has(selected) ? 5000 : FEED_DURATION;
 
   function enter() {
     const farm = Store.farm();
@@ -60,6 +75,7 @@ const Zoo = (() => {
     message = '';
     const page = root();
     page.innerHTML = `<header class="zoo-header"><h1>动物园</h1><div id="zoo-wallet" aria-live="polite"></div></header>
+      <nav class="zoo-zones" aria-label="选择展区"></nav>
       <div class="zoo-layout">
         <div id="zoo-animals" class="zoo-animals" role="group" aria-label="选择动物"></div>
         <div class="zoo-exhibit">
@@ -82,6 +98,9 @@ const Zoo = (() => {
     };
     page.onpointerup = page.onpointercancel = releaseHold;
     document.addEventListener('visibilitychange', visibilityChanged);
+    window.addEventListener('focus', updateLight);
+    window.addEventListener('pageshow', updateLight);
+    lightTimer = setInterval(updateLight, 1000);
     render();
   }
   function leave() {
@@ -92,6 +111,11 @@ const Zoo = (() => {
     root().onkeydown = root().onpointermove = root().onpointerleave = null;
     root().onpointerdown = root().onpointerup = root().onpointercancel = null;
     document.removeEventListener('visibilitychange', visibilityChanged);
+    window.removeEventListener('focus', updateLight);
+    window.removeEventListener('pageshow', updateLight);
+    clearInterval(lightTimer);
+    wild?.stop();
+    wild = null;
   }
 
   function actionButton(action, icon, label, cost, balance, detail = '') {
@@ -120,19 +144,27 @@ const Zoo = (() => {
     const prey = currentPrey();
     const feeding = activity === 'feed';
     page.querySelector('#zoo-wallet').innerHTML = coins(farm.coins);
-    page.querySelector('#zoo-animals').innerHTML = animalIds.map(id => {
+    const area = Object.keys(ZONES).find(key => ZONES[key].ids.includes(selected));
+    page.querySelector('.zoo-zones').innerHTML = Object.entries(ZONES).map(([key, zone]) => {
+      const count = zone.ids.filter(id => owns(farm, id)).length;
+      return `<button data-zoo-zone="${key}" aria-pressed="${key === area}" ${activity ? 'disabled' : ''}>
+        <span aria-hidden="true">${zone.icon}</span>${zone.name}<small aria-label="已入住 ${count} 只，共 ${zone.ids.length} 只">${count}/${zone.ids.length}</small>
+      </button>`;
+    }).join('');
+    page.querySelector('#zoo-animals').innerHTML = ZONES[area].ids.map(id => {
       const item = ANIMALS[id];
       const admitted = owns(farm, id);
       return `<button data-zoo-animal="${id}" aria-pressed="${id === selected}" ${activity ? 'disabled' : ''}
-        aria-label="${item.name}，${admitted ? '已入住' : '待引入'}">${ZooArt.thumbnail(id)}<b>${item.name}</b>
+        aria-label="${item.name}，${admitted ? '已入住' : '待引入'}">${ZooWild.has(id) ? ZooWild.thumbnail(id) : ZooArt.thumbnail(id)}<b>${item.name}</b>
         <small>${admitted ? '已入住' : coins(item.prices.admit)}</small></button>`;
     }).join('');
     page.querySelector('#zoo-resident').innerHTML = `<div class="zoo-resident-header">
       <h2 id="zoo-resident-name">${animal.name} <span lang="en">${animal.english}</span></h2>
-      <button class="zoo-listen" data-zoo-action="listen" aria-label="听${animal.name}的英文名称">🔊</button>
+      <div class="zoo-time scene-clock"><b></b><time></time></div>
+      <button class="zoo-listen" data-zoo-action="listen" ${activity ? 'disabled' : ''} aria-label="听${animal.name}的英文名称">🔊</button>
     </div>
     <div class="zoo-stage" data-animal="${selected}" data-unlocked="${resident}" data-activity="${activity}" ${feeding ? `style="--zoo-feed-time: ${feedDuration(prey)}ms"` : ''}>
-      ${ZooArt.scene(selected, feeding ? prey?.id : undefined, { unlocked: resident, feeding, showing: activity === 'show', interactive: resident && !activity, label: animal.name })}
+      ${ZooWild.has(selected) ? ZooWild.scene(selected, animal.name, resident && !activity) : ZooArt.scene(selected, feeding ? prey?.id : undefined, { unlocked: resident, feeding, showing: activity === 'show', interactive: resident && !activity, label: animal.name })}
       ${resident && !activity ? '<span class="zoo-touch-cue" aria-hidden="true">👆</span>' : ''}
       ${activity === 'show' ? '<button class="zoo-cheer" data-zoo-action="cheer" aria-label="给' + animal.name + '鼓掌，免费加油">👏 加油</button>' : ''}
     </div>
@@ -143,12 +175,25 @@ const Zoo = (() => {
     </div>` : ''}
     <div class="zoo-actions">${controls(animal, resident, farm.coins, prey)}</div>`;
     page.querySelector('#zoo-feedback').textContent = message;
+    wild?.stop();
     visibilityChanged();
+    page.querySelectorAll('[data-portrait]').forEach(canvas => ZooWild.draw(canvas, canvas.dataset.portrait, '', 0));
+    wild = ZooWild.has(selected) ? ZooWild.mount(page.querySelector('.zoo-stage'), selected, activity) : null;
     if (previousPose !== 'none' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       page.querySelector('.zoo-roam').animate([{ transform: previousPose }, { transform: 'none' }], { duration: 600, easing: 'ease-out' });
     }
   }
+  function updateLight() {
+    if (document.hidden) return;
+    const scene = document.getElementById('zoo-resident');
+    const light = Daylight.update(scene);
+    if (!light) return;
+    scene.style.setProperty('--z-arc', light.arc);
+    scene.style.setProperty('--z-altitude', light.altitude);
+    scene.style.setProperty('--z-direction', light.direction);
+  }
   function visibilityChanged() {
+    updateLight();
     root()?.querySelector('.zoo-stage')?.classList.toggle('zoo-paused', document.hidden);
     if (playback) tick();
   }
@@ -217,7 +262,10 @@ const Zoo = (() => {
     if (restoreFocus) focusAction(action);
   }
   function stopPlayback() {
-    if (playback) clearInterval(playback.timer);
+    if (playback) {
+      cancelAnimationFrame(playback.frame);
+      playback.score?.stop();
+    }
     playback = null;
     Sound.stopZoo();
   }
@@ -228,7 +276,7 @@ const Zoo = (() => {
       stage: page.querySelector('.zoo-stage'), progress: page.querySelector('#zoo-show-progress'),
       timeLabel: page.querySelector('#zoo-show-time'), actLabel: page.querySelector('#zoo-show-act'),
       labels: [...page.querySelectorAll('[data-act]')],
-      timer: setInterval(tick, 80),
+      score: activity === 'show' || wild ? Sound.playZooScore(selected + (activity === 'feed' ? '-feed' : '')) : null,
     };
     tick();
   }
@@ -239,8 +287,12 @@ const Zoo = (() => {
     if (track.active) track.elapsed += now - track.lastTick;
     track.lastTick = now;
     track.active = !document.hidden;
-    if (!track.active) return;
+    cancelAnimationFrame(track.frame);
     const seconds = track.elapsed / 1000;
+    track.hasScore = track.score?.sync(seconds, !track.active);
+    if (!track.active) return;
+    track.frame = requestAnimationFrame(tick);
+    wild?.paint(seconds);
     if (activity === 'feed') updateMeal(track, seconds);
     else updateShow(track, seconds);
   }
@@ -252,7 +304,8 @@ const Zoo = (() => {
       finishActivity('feed', track.prey ? '狮子抓住' + track.prey.name + '啦！' : track.animal.name + '吃完啦！');
       return;
     }
-    const cues = MEALS[selected];
+    if (wild && track.hasScore) return;
+    const cues = MEALS[selected] || [[0, 'swoosh'], [2.5, 'chew', 'bite']];
     let sound;
     while (track.nextCue < cues.length && seconds >= cues[track.nextCue][0]) {
       const [, cue, beat] = cues[track.nextCue++];
@@ -277,7 +330,11 @@ const Zoo = (() => {
       return;
     }
     show.progress.value = seconds;
-    show.timeLabel.textContent = Math.floor(seconds) + ' / ' + SHOW_DURATION + ' 秒';
+    const second = Math.floor(seconds);
+    if (show.second !== second) {
+      show.second = second;
+      show.timeLabel.textContent = second + ' / ' + SHOW_DURATION + ' 秒';
+    }
     let phase = show.phase;
     while (phase + 1 < PHASES.length && seconds >= PHASES[phase + 1].at) phase++;
     if (phase !== show.phase) {
@@ -288,7 +345,8 @@ const Zoo = (() => {
       show.actLabel.textContent = show.animal.acts[phase];
       show.labels.forEach((label, index) => label.classList.toggle('current', phase === index));
     }
-    const [cue, period] = SHOW_CUES[selected][phase];
+    if (wild && show.hasScore) return;
+    const [cue, period] = SHOW_CUES[selected]?.[phase] || ['chime', 4];
     const cycle = Math.floor((seconds - PHASES[phase].at) / period);
     if (cycle !== show.cycle) {
       show.cycle = cycle;
@@ -309,6 +367,17 @@ const Zoo = (() => {
       return;
     }
     if (activity) return;
+    const zone = ZONES[button.dataset.zooZone];
+    if (zone) {
+      if (zone.ids.includes(selected)) return;
+      const farm = Store.farm();
+      selected = zone.ids.find(key => owns(farm, key)) || zone.ids[0];
+      confirming = false;
+      message = '';
+      render();
+      root().querySelector('.zoo-zones [aria-pressed="true"]').focus({ preventScroll: true });
+      return;
+    }
     if (action === 'pet') { greet(); return; }
     if (id) {
       selected = id; confirming = false; message = '';

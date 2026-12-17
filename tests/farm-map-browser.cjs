@@ -17,7 +17,7 @@ const fs = require('node:fs');
       await page.evaluate(()=>{
         __abc.Store.farm(f=>{
           f.animals=[];f.care={};f.food=10;f.water=10;
-          for(const type of ['chick','cat','dog','bee','fish']) for(let i=0;i<4;i++) __abc.FarmEconomy.addAnimal(f,type);
+          for(const type of ['chick','cat','dog','bee','fish']) for(let i=0;i<__abc.FarmEconomy.ANIMAL_LIMITS[type];i++) __abc.FarmEconomy.addAnimal(f,type);
           f.plots=Array(12).fill(null);
         });
         __abc.Pets.renderFarmScene(); __abc.Sound.stop();

@@ -17,6 +17,8 @@
     "test:animal-care": "node tests/animal-care-browser.cjs",
     "test:livestock": "node tests/livestock-browser.cjs",
     "test:zoo": "node tests/zoo-browser.cjs",
+    "test:zoo-wild": "node tests/zoo-wild-browser.cjs",
+    "test:zoo-light": "node tests/zoo-light-browser.cjs",
     "preview": "node tests/preview.cjs"
   },
   "devDependencies": { "playwright": "1.58.2" }

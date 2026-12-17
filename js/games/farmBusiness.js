@@ -3,13 +3,24 @@ const FarmBusiness = (() => {
   const E = FarmEconomy;
   const money = n => `<span class="coin-icon" aria-label="金币">●</span> ${n}`;
   function stockDisplay(f, key) {
-    const item = E.ITEMS[key];
-    if (item.seed) return { icon: item.icon, grades: '' };
-    const amounts = E.qualityStock(f, key);
-    const grades = Object.entries(amounts).filter(([, n]) => n).map(([q, n]) =>
-      `<b data-grade="${q}">${FarmArt.product(key, q)}${E.QUALITY[q]} ×${n}</b>`).join('');
-    return { icon: FarmArt.product(key, amounts.top ? 'top' : amounts.rare ? 'rare' : 'normal'),
-      grades: grades ? '<div class="product-grades">' + grades + '</div>' : '' };
+    const item = E.ITEMS[key], { amounts, prices, count, total, rounded } = E.stockQuote(f, key);
+    const icon = item.seed ? item.icon : FarmArt.product(key, amounts.top ? 'top' : amounts.rare ? 'rare' : 'normal');
+    const grades = item.seed || !count ? `<small>${item.price} 金币／份</small>` :
+      '<div class="product-grades">' + Object.entries(amounts).filter(([, n]) => n).map(([q, n]) =>
+        `<div><b data-grade="${q}">${FarmArt.product(key, q)}${E.QUALITY[q]} ×${n}</b><small>${prices[q]} 金币／份</small></div>`
+      ).join('') + (rounded ? '<small>总价四舍五入</small>' : '') + '</div>';
+    return { icon, grades, count, total };
+  }
+  function sellStock(key) {
+    let gained = 0;
+    Store.farm(f => {
+      const before = f.coins;
+      if (E.sell(f, key)) gained = f.coins - before;
+    });
+    if (!gained) return false;
+    Sound.sfx('star');
+    App.toast('＋' + money(gained));
+    return true;
   }
   function productNotice({ item, quality }, prefix) {
     return `<span role="status" class="product-notice" data-grade="${quality}">${FarmArt.product(item, quality)} ${prefix}${E.QUALITY[quality]}${E.ITEMS[item].name}</span>`;
@@ -66,22 +77,16 @@ const FarmBusiness = (() => {
       bindOrders(root);
     } else if (panel === 'inventory') {
       const items = Object.entries(E.ITEMS).map(([key, item]) => {
-        const count = E.stock(f, key), total = count * item.price;
-        const { icon, grades } = stockDisplay(f, key);
+        const { icon, grades, count, total } = stockDisplay(f, key);
         return `<article><span aria-hidden="true">${icon}</span><b>${item.name}</b><strong>× ${count}</strong>${grades}
-          <small>${item.price} 金币／份</small>
           <button data-sell-stock="${key}" aria-label="卖出全部${item.name}，获得 ${total} 金币" ${count > 0 ? '' : 'disabled'}>卖出全部<br>${money(total)}</button>
         </article>`;
       });
       const root = modal('🧺 仓库', '🌽 🥚 🍯', `<div class="inventory-grid">${items.join('')}</div><h3 class="inventory-heading">🌱 🥣 💧</h3><div class="supply-inventory">${['nut', 'bean', 'corn'].map(key => `<span aria-label="${E.ITEMS[key].name}种子">${E.ITEMS[key].icon}<b>×${b.seeds[key] || 0}</b></span>`).join('')}<span>🥣 <b>×${f.food}</b></span><span>💧 <b>×${f.water}</b></span></div><button class="farm-primary picture-action" id="inventory-shop" aria-label="去商店补货"><span>🧺 ＋</span><small>去商店</small></button>`, '这些都是你的收获。点卖出，就能换金币。');
       root.querySelectorAll('[data-sell-stock]').forEach(btn => btn.onclick = () => {
-        const key = btn.dataset.sellStock;
-        let count; Store.farm(g => count = E.sell(g, key));
-        if (!count) return;
+        if (!sellStock(btn.dataset.sellStock)) return;
         Pets.renderFarmScene();
         open('inventory');
-        Sound.sfx('star');
-        App.toast('＋' + money(count * E.ITEMS[key].price));
       });
       root.querySelector('#inventory-shop').onclick = () => Pets.openShop('seed');
     } else if (panel === 'build') {
@@ -150,5 +155,5 @@ const FarmBusiness = (() => {
       livestockCollection(type, p);
     });
   }
-  return { stockDisplay, productNotice, mount, open, plantDialog, waterShopDialog, productionMarkup, bindProduction };
+  return { stockDisplay, sellStock, productNotice, mount, open, plantDialog, waterShopDialog, productionMarkup, bindProduction };
 })();

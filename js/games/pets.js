@@ -409,10 +409,9 @@ const Pets = (() => {
     const rows = [];
     if (f.hearts >= 10) rows.push(`<button data-sell="hearts" aria-label="爱心兑换金币">♡ ×${Math.floor(f.hearts / 10) * 10}<span>→ ${coinIcon} ${Math.floor(f.hearts / 10) * 5}</span></button>`);
     Object.entries(FarmEconomy.ITEMS).forEach(([key, item]) => {
-      const count = FarmEconomy.stock(f, key);
+      const { icon, grades, count, total } = FarmBusiness.stockDisplay(f, key);
       if (!count) return;
-      const { icon, grades } = FarmBusiness.stockDisplay(f, key);
-      rows.push(`<button data-sell="${key}" aria-label="卖出全部${item.name} ${count} 份，获得 ${count * item.price} 金币">${icon} ${item.name} ×${count}${grades}<span>${coinIcon} ${item.price}/份 → ${coinIcon} ${count * item.price}</span></button>`);
+      rows.push(`<button data-sell="${key}" aria-label="卖出全部${item.name} ${count} 份，获得 ${total} 金币">${icon} ${item.name} ×${count}${grades}<span>卖出全部 → ${coinIcon} ${total}</span></button>`);
     });
     f.animals.filter(a => grown(f, a.uid) && byId(a.type)).forEach(a => {
       const quote = FarmEconomy.animalQuote(f, a.uid);
@@ -426,12 +425,7 @@ const Pets = (() => {
       } else if (kind === 'hearts') {
         Store.farm(g => { const n = Math.floor(g.hearts / 10); g.coins += n * 5; g.hearts -= n * 10; });
         Sound.sfx('star');
-      } else {
-        let count; Store.farm(g => count = FarmEconomy.sell(g, kind));
-        if (!count) return;
-        Sound.sfx('star');
-        App.toast('＋' + coinIcon + ' ' + count * FarmEconomy.ITEMS[kind].price);
-      }
+      } else if (!FarmBusiness.sellStock(kind)) return;
       renderSell(); renderShop();
     });
   }

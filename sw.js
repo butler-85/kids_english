@@ -2,14 +2,19 @@
  * 策略：字体/图标缓存优先；页面与代码网络优先（更新即时生效）+ 离线回退
  * 本地 http:// 访问时不注册（见 app.js），避免开发时缓存旧文件
  */
-const VERSION = 'v84';
+const VERSION = 'v87';
 const CACHE = 'abc-park-' + VERSION;
-const ASSET_V = '?v=84'; // 与 index.html 中的资源版本号保持一致
+const ASSET_V = '?v=87'; // 与 index.html 中的资源版本号保持一致
 const FARM_AUDIO = [
   'chick', 'hen', 'kitten', 'cat', 'puppy', 'dog', 'purr', 'bee', 'fish', 'calf', 'cow', 'lamb', 'sheep',
   ...['chick', 'cat', 'dog', 'bee', 'fish', 'cow', 'sheep'].flatMap(species =>
     ['young', 'adult'].flatMap(age => ['food', 'water'].map(action => `${species}-${age}-${action}`))),
 ].map(clip => `sounds/farm-v1/${clip}.mp3`);
+const NEW_RESIDENTS = ['crocodile', 'turtle', 'eel', 'dolphin', 'otter', 'peacock', 'octopus', 'archerfish', 'chameleon'];
+const ZOO_AUDIO = [
+  'elephant', 'giraffe', 'lion', 'kangaroo', 'monkey', 'panda', 'parrot', 'snake', 'penguin',
+  ...NEW_RESIDENTS.flatMap(id => [id, id + '-feed']),
+].map(clip => `sounds/zoo-v1/${clip}.mp3`);
 const CORE = [
   './',
   'index.html',
@@ -40,11 +45,13 @@ const CORE = [
   'js/games/farmArt.js' + ASSET_V,
   'js/games/farmMotion.js' + ASSET_V,
   'js/games/farmLife.js' + ASSET_V,
+  'js/games/daylight.js' + ASSET_V,
   'js/games/farmMap.js' + ASSET_V,
   'js/games/farmEconomy.js' + ASSET_V,
   'js/games/farmBusiness.js' + ASSET_V,
   'js/games/pets.js' + ASSET_V,
   'js/games/zooArt.js' + ASSET_V,
+  'js/games/zooWild.js' + ASSET_V,
   'js/games/zoo.js' + ASSET_V,
   'js/games/stickers.js' + ASSET_V,
   'js/games/wordPractice.js' + ASSET_V,
@@ -56,6 +63,7 @@ const CORE = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   ...FARM_AUDIO,
+  ...ZOO_AUDIO,
 ];
 
 self.addEventListener('install', e => {
@@ -72,7 +80,7 @@ self.addEventListener('activate', e => {
   );
 });
 
-async function farmAudio(request) {
+async function cachedAudio(request) {
   const stored = await (await caches.open(CACHE)).match(request.url);
   if (!stored) return fetch(request);
   const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('Range') || '');
@@ -95,8 +103,8 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin || e.request.method !== 'GET') return;
   if (url.pathname.startsWith('/api/')) return; // API 永远直连，离线由前端自行降级
 
-  if (url.pathname.includes('/sounds/farm-v1/') && url.pathname.endsWith('.mp3')) {
-    e.respondWith(farmAudio(e.request));
+  if (/\/sounds\/(farm|zoo)-v1\//.test(url.pathname) && url.pathname.endsWith('.mp3')) {
+    e.respondWith(cachedAudio(e.request));
     return;
   }
 

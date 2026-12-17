@@ -12,6 +12,26 @@ body[data-screen="zoo"] .tb-btn { background: #e8eddd; box-shadow: none; }
 .zoo-animals button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 83px; padding: 6px 2px; border: 1px solid #dfe4d0; border-radius: 13px; background: #fffdf4; color: #435c40; }
 .zoo-animals button[aria-pressed="true"] { border-color: #859e76; background: #e4ecd6; box-shadow: inset 0 -3px #b2c396; }
 .zoo-animal-thumb { display: block; width: 44px; height: 34px; }
+.zoo-zones { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin: 0 0 14px; }
+.zoo-zones button { display: flex; align-items: center; justify-content: center; gap: 8px; background: #fffdf4; border: 1px solid #d9e2cb; color: #456248; border-radius: 16px; padding: 10px 0; min-height: 46px; font-size: 16px; font-weight: 800; }
+.zoo-zones small { font-size: 12px; background: #e7efdc; border-radius: 12px; padding: 2px 7px; color: #415d41; }
+.zoo-zones [aria-pressed=true] { background: #356b59; color: #fff; border-color: #275846; box-shadow: inset 0 -3px #265843; }
+.zoo-portrait { display: block; width: 57px; border-radius: 10px; }
+.zoo-wild { display: block; width: 100%; height: auto; touch-action: manipulation; }
+.zoo-wild[role=button] { cursor: pointer; }
+.zoo-wild:focus-visible { outline: 4px dashed #fff2b5; outline-offset: -6px; }
+@media (min-width: 761px) {
+  .zoo-animals:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .zoo-portrait { width: 34px; height: 29px; object-fit: cover; grid-row: span 2; }
+  .zoo-zones { gap: 4px; margin-bottom: 7px; }
+  .zoo-zones button { font-size: 14px; gap: 3px; border-radius: 12px; }
+  .zoo-zones small { padding: 1px 3px; font-size: 10px; }
+}
+@media (max-width: 480px) {
+  .zoo-zones button span { display: none; }
+}
 .zoo-animals button > small { color: #576b4b; font-size: 11px; }
 .zoo-animals .zoo-coins small { display: none; }
 .zoo-animals .coin-icon { width: 13px; height: 13px; font-size: 6px; }
@@ -20,10 +40,80 @@ body[data-screen="zoo"] .tb-btn { background: #e8eddd; box-shadow: none; }
 .zoo-resident-header h2 { margin: 0; font-size: clamp(20px, 4.7vw, 27px); }
 .zoo-resident-header h2 span { margin-left: 4px; color: #637950; font-size: .7em; }
 .zoo-listen { width: 44px; height: 44px; flex-shrink: 0; border: 1px solid #dfdfca; border-radius: 13px; background: #f5f4e4; font-size: 20px; }
-.zoo-stage { background: #f3ebce; overflow: hidden; position: relative; --look-x: 0px; --look-y: 0px; }
-.zoo-stage[data-animal="seal"] { background: #e3ebdf; }
+.zoo-stage { overflow: hidden; position: relative; --look-x: 0px; --look-y: 0px; }
 .zoo-scene-art { display: block; width: 100%; height: auto; }
 .zoo-scene-art .zoo-animal-art { filter: drop-shadow(0 2px 1.5px #52654e36); }
+/* The same local-time phase as the farm, with the orbit placed above each habitat. */
+.zoo-resident {
+  --z-zenith: #60bce6; --z-sky: #a5e2ed; --z-horizon: #fff5ce; --z-ridge: #92bc9a;
+  --z-sun: #ffdf63; --z-glow: #fff6ae; --z-cloud: #fffef4; --z-shadow: #324a33;
+  --z-tone: none; --z-clock: #dff1f5; --z-ink: #25596d; --z-mist: .42;
+}
+.zoo-resident[data-light="dawn"] {
+  --z-zenith: #9c9bdb; --z-sky: #ffbcb1; --z-horizon: #fff0bd; --z-ridge: #bca0b1;
+  --z-sun: #fff7b5; --z-glow: #fff2bb; --z-cloud: #ffeed9; --z-shadow: #3c5075;
+  --z-tone: url(#zoo-dawn); --z-clock: #f5e3e8; --z-ink: #83455b; --z-mist: 1;
+}
+.zoo-resident[data-light="dusk"] {
+  --z-zenith: #925b9e; --z-sky: #f97e59; --z-horizon: #ffd574; --z-ridge: #bb6060;
+  --z-sun: #ffed8e; --z-glow: #ffcf6d; --z-cloud: #ffca94; --z-shadow: #592342;
+  --z-tone: url(#zoo-dusk); --z-clock: #ffe0bc; --z-ink: #873d27; --z-mist: .74;
+}
+.zoo-resident[data-light="night"] {
+  --z-zenith: #111940; --z-sky: #324e96; --z-horizon: #718ccc; --z-ridge: #283e74;
+  --z-sun: #fff7d2; --z-glow: #b8e2ff; --z-cloud: #7389cb; --z-shadow: #0d153c;
+  --z-tone: url(#zoo-night); --z-clock: #243664; --z-ink: #fff5cf; --z-mist: .47;
+}
+.zoo-time {
+  margin-left: auto; padding: 5px 12px; border-radius: 18px; background: var(--z-clock); color: var(--z-ink);
+  display: flex; gap: 8px; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.zoo-stage {
+  --z-start: 79px; --z-travel: 292px; --z-low: 94px; --z-rise: 60px;
+  --z-x: calc(var(--z-start) + var(--z-travel) * var(--z-arc));
+  --z-y: calc(var(--z-low) - var(--z-rise) * var(--z-altitude));
+  background: var(--z-zenith);
+}
+.zoo-stage[data-animal="elephant"] { --z-start: 97px; --z-travel: 246px; }
+.zoo-stage:is([data-animal="giraffe"], [data-animal="kangaroo"]) { --z-start: 50px; --z-travel: 219px; --z-low: 67px; --z-rise: 34px; }
+.zoo-stage[data-animal="penguin"] { --z-start: 41px; --z-travel: 321px; --z-low: 55px; --z-rise: 22px; }
+.zoo-stage:is([data-animal="monkey"], [data-animal="panda"], [data-animal="parrot"], [data-animal="snake"]) {
+  --z-start: 128px; --z-travel: 194px; --z-low: 50px; --z-rise: 21px;
+}
+.zoo-orbit { transform: translate(var(--z-x), var(--z-y)); }
+.zoo-clouds { opacity: .72; }
+.zoo-habitat, .zoo-land, .zoo-layer-front { filter: var(--z-tone); }
+.zoo-mist { opacity: var(--z-mist); }
+.zoo-light-pool { transform: translate(calc(225px - var(--z-direction) * 64px), 201px); opacity: .36; }
+.zoo-light-shafts {
+  transform: translate(var(--z-x), var(--z-y)) skewX(calc(var(--z-direction) * 32deg));
+  opacity: .4;
+}
+.zoo-reflection { opacity: .65; transform: translateX(calc(-9px * var(--z-direction))); }
+.zoo-contact-shadow { cx: calc(225px + 19px * var(--z-direction)); }
+.zoo-moon, .zoo-starlight, .zoo-fireflies, .zoo-lanterns, .zoo-ice-light { display: none; }
+[data-light="day"] .zoo-light-shafts { opacity: .14; }
+[data-light="night"] :is(.zoo-starlight, .zoo-moon, .zoo-fireflies),
+:is([data-light="night"], [data-light="dusk"]) :is(.zoo-lanterns, .zoo-ice-light) { display: block; }
+[data-light="night"] .zoo-sun { display: none; }
+[data-light="night"] .zoo-clouds { opacity: .11; }
+[data-light="night"] .zoo-light-shafts { opacity: .15; }
+[data-light="night"] .zoo-light-pool { opacity: .49; }
+[data-light="night"] .zoo-animal-art { filter: drop-shadow(0 -1px 2.3px #c1ebff80) drop-shadow(0 3px 2px #0f183f77); }
+[data-light="dusk"] .zoo-animal-art { filter: drop-shadow(2px -1px 2px #ffe589bb) drop-shadow(-2px 2px 1px #7528484d); }
+[data-light="dawn"] .zoo-animal-art { filter: drop-shadow(-2px -1px 2px #fff1b8c9) drop-shadow(2px 2px 1px #73506c40); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-unlocked="true"] .zoo-fireflies > g > g { animation: zoo-flicker 3.4s ease-in-out infinite alternate; }
+  [data-unlocked="true"] .zoo-starlight g:nth-child(3n) { animation: zoo-twinkle 3s ease-in-out infinite alternate; }
+}
+@keyframes zoo-flicker { from { opacity: .24; } to { transform: translate(5px, -9px); } }
+@keyframes zoo-twinkle { to { opacity: .29; } }
+@media (max-width: 480px) {
+  .zoo-resident-header { padding-inline: 9px; gap: 5px; }
+  .zoo-time { padding: 4px 7px; font-size: 12px; gap: 5px; }
+  .zoo-resident-header h2 span { margin-left: 1px; }
+}
+
 .zoo-stage[data-unlocked="true"] .habitat-water { animation: habitat-water-drift 4.8s ease-in-out infinite; }
 .zoo-stage[data-unlocked="true"] .habitat-vines { transform-box: fill-box; transform-origin: top center; animation: habitat-vine-sway 6s ease-in-out infinite; }
 .zoo-layer-back, .zoo-layer-front { transition: transform .35s ease-out; pointer-events: none; }
@@ -393,8 +483,8 @@ body[data-screen="zoo"] .tb-btn { background: #e8eddd; box-shadow: none; }
 [data-animal="kangaroo"] .zoo-animal-art { transform-origin: 228px 195px; }
 [data-activity="show"] .zoo-animal-art { transform-origin: 220px 205px; }
 [data-activity="show"] .zoo-layer-back { transition: filter 1.6s; }
-[data-activity="show"][data-animal="snake"] .zoo-layer-back { filter: brightness(.52) saturate(1.6) hue-rotate(62deg); }
-[data-activity="show"][data-animal="snake"] .zoo-layer-ground { filter: brightness(.75) hue-rotate(56deg); }
+.zoo-resident:not([data-light="night"]) [data-activity="show"][data-animal="snake"] .zoo-layer-back { filter: brightness(.52) saturate(1.6) hue-rotate(62deg); }
+.zoo-resident:not([data-light="night"]) [data-activity="show"][data-animal="snake"] .zoo-layer-ground { filter: brightness(.75) hue-rotate(56deg); }
 [data-phase="middle"] .zoo-entrance { animation: zoo-entrance 12s ease-in-out both; }
 [data-animal="panda"] .zoo-entrance { --start-x: 104px; --end-x: 104px; }
 [data-animal="penguin"] .zoo-entrance { --start-x: 96px; --end-x: 96px; }

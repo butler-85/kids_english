@@ -2,7 +2,7 @@
 const FarmEconomy = (() => {
   const MINUTE = 60000;
   const DAY = 24 * 60 * MINUTE;
-  const ANIMAL_LIMITS = Object.freeze({ chick: 6, bee: 6, cat: 6, dog: 6, fish: 6, shell: 6, cow: 6, sheep: 6 });
+  const ANIMAL_LIMITS = Object.freeze({ chick: 6, bee: 6, cat: 1, dog: 1, fish: 6, shell: 6, cow: 6, sheep: 6 });
   const ANIMAL_PRICES = Object.freeze({ chick: 5, bee: 8, cat: 12, dog: 12, fish: 8, shell: 8, cow: 14, sheep: 12 });
   const ADULT_SALE_PRICES = Object.freeze({ chick: 20, bee: 26, cat: 34, dog: 34, fish: 26, shell: 26, cow: 45, sheep: 41 });
   const SUPPLIES = Object.freeze({ food: { price: 3, amount: 3 }, water: { price: 2, amount: 3 } });
@@ -282,6 +282,16 @@ const FarmEconomy = (() => {
     const { rare = 0, top = 0 } = ensure(f).grades?.[key] || {};
     return { normal: stock(f, key) - rare - top, rare, top };
   }
+  // Eggs and honey have odd base prices. Keep half coins until the whole lot is priced.
+  function stockQuote(f, key) {
+    if (!Object.hasOwn(ITEMS, key)) return null;
+    const base = ITEMS[key].price;
+    const amounts = qualityStock(f, key);
+    const prices = { normal: base, rare: base * 1.5, top: base * 2 };
+    const count = amounts.normal + amounts.rare + amounts.top;
+    const value = amounts.normal * prices.normal + amounts.rare * prices.rare + amounts.top * prices.top;
+    return { amounts, prices, count, total: Math.round(value), rounded: !Number.isInteger(value) };
+  }
   function consume(f, key, count) {
     if (ITEMS[key].seed) { f.fruit[key] -= count; return; }
     const b = ensure(f), grades = b.grades?.[key];
@@ -369,9 +379,11 @@ const FarmEconomy = (() => {
     b.claimed.push(id); f.coins += m.reward; b.xp += m.xp; return true;
   }
   function sell(f, key) {
-    if (!ITEMS[key]) return false;
-    const count = stock(f, key); if (!(count > 0)) return false;
-    consume(f, key, count); f.coins += count * ITEMS[key].price; return count;
+    const quote = stockQuote(f, key);
+    if (!(quote?.count > 0)) return false;
+    consume(f, key, quote.count);
+    f.coins += quote.total;
+    return quote.count;
   }
   function adult(f, animal) { return animal.type === 'hen' || (f.care[animal.uid]?.growth ?? GROW_MAX) >= GROW_MAX; }
   function animalQuote(f, uid) {
@@ -423,5 +435,5 @@ const FarmEconomy = (() => {
     delete f.care[uid]; delete ensure(f).production[uid];
     return quote;
   }
-  return { ITEMS, QUALITY, qualityStock, PRODUCERS, MISSIONS, ANIMAL_LIMITS, ANIMAL_PRICES, SUPPLIES, MIN_SUPPLY, MAX_SUPPLY, supplyPrice, buySupply, GROW_MAX, GROW_DAYS, AFFECTION_MAX, CROP_STAGES, careDay, dailyCare, growthDays, needsWater, animalCapacity, adult, animalQuote, careAnimal, sellAnimal, ensure, start, level, identifyAnimals, addAnimal, needsProductionSync, syncProducers, production, prepareLivestockProduct, groundStock, groundDrops, pickUpProduct, stock, ready, deliver, plant, cropState, cropWaterCost, waterPlot, harvest, upgradeInfo, upgrade, mission, claim, sell };
+  return { ITEMS, QUALITY, qualityStock, stockQuote, PRODUCERS, MISSIONS, ANIMAL_LIMITS, ANIMAL_PRICES, SUPPLIES, MIN_SUPPLY, MAX_SUPPLY, supplyPrice, buySupply, GROW_MAX, GROW_DAYS, AFFECTION_MAX, CROP_STAGES, careDay, dailyCare, growthDays, needsWater, animalCapacity, adult, animalQuote, careAnimal, sellAnimal, ensure, start, level, identifyAnimals, addAnimal, needsProductionSync, syncProducers, production, prepareLivestockProduct, groundStock, groundDrops, pickUpProduct, stock, ready, deliver, plant, cropState, cropWaterCost, waterPlot, harvest, upgradeInfo, upgrade, mission, claim, sell };
 })();

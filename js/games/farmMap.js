@@ -43,7 +43,6 @@ const FarmMap = (() => {
       plots: Array.from({ length: 12 }, (_, i) => ({ x: (1025 + (i % 3) * 145) * unit, y: (350 + Math.floor(i / 3) * 90) * unit, width: 124, height: 82 })) };
   }
   // Keep the sky on the camera frame. The shadows below move in world coordinates.
-  const phaseNames = { dawn: '清晨', day: '白天', dusk: '傍晚', night: '夜晚' };
   function sky() {
     const cloud = `<path d="M10 28C-3 28-3 13 12 13C15-2 38-4 43 11C51 5 64 11 64 19C78 17 82 28 69 28Z"/>`;
     return `<div class="farm-sky">
@@ -80,27 +79,15 @@ const FarmMap = (() => {
           <circle cx="66" cy="31" r="4" stroke="var(--mill)" stroke-width="2"/>
         </g>
       </svg>
-      <div class="farm-time"><b></b><time></time></div>
+      <div class="farm-time scene-clock"><b></b><time></time></div>
     </div>`;
   }
   function updateLight(now = Date.now()) {
     if (!viewport) return;
     const scene = viewport.parentElement;
-    const date = new Date(now), hour = date.getHours(), minute = date.getMinutes();
-    const clock = [hour, minute].map(n => String(n).padStart(2, '0')).join(':');
-    const time = scene.querySelector('time');
-    if (time.dateTime === clock) return;
-    const phase = hour < 5 || hour >= 19 ? 'night' : hour < 8 ? 'dawn' : hour < 17 ? 'day' : 'dusk';
-    if (scene.dataset.light !== phase) {
-      scene.dataset.light = phase;
-      scene.querySelector('.farm-time b').textContent = phaseNames[phase];
-    }
-    time.dateTime = clock;
-    time.textContent = clock;
-    // The sun crosses the field from 05:00 to 19:00. The moon's arc wraps at midnight.
-    const h = hour + minute / 60;
-    const arc = phase === 'night' ? ((h + 5) % 24) / 10 : (h - 5) / 14;
-    const altitude = Math.sin(arc * Math.PI), direction = Math.cos(arc * Math.PI);
+    const light = Daylight.update(scene, now);
+    if (!light) return;
+    const { arc, altitude, direction } = light;
     scene.style.setProperty('--orbit-x', (10 + 78 * arc) + '%');
     scene.style.setProperty('--orbit-y', (58 - 22 * altitude) + '%');
     scene.style.setProperty('--shadow-skew', (direction * 48) + 'deg');

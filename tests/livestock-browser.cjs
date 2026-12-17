@@ -85,6 +85,14 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     const sheep = page.locator('[data-species="sheep"]');
     assert.equal(await sheep.locator('.farm-creature').getAttribute('data-fleece'), 'full');
     assert.equal(await sheep.locator('.sheep-fleece').isVisible(), true);
+    // Keep both sale paths deterministic while exercising the actual harvest and pickup.
+    await page.evaluate(() => __abc.Store.farm(f => {
+      for (const a of f.animals) {
+        if (a.type === 'cow' || a.type === 'sheep') {
+          f.business.production[a.uid].qualities[0] = a.type === 'cow' ? 'rare' : 'top';
+        }
+      }
+    }));
     await page.setViewportSize({ width: 320, height: 640 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 
@@ -128,15 +136,29 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     }
     assert.equal(await sheep.locator('.farm-creature').getAttribute('data-fleece'), 'short');
     assert.equal(await sheep.locator('.sheep-fleece').isVisible(), false);
+    await page.evaluate(() => __abc.Store.farm(f => {
+      f.business.products.egg = 4;
+      f.business.grades.egg = { rare: 2, top: 1 };
+      f.business.products.honey = 1;
+      f.business.grades.honey = { rare: 1, top: 0 };
+    }));
     await page.locator('[data-panel="inventory"]').click();
     const milk = page.locator('[data-sell-stock="milk"]');
     assert.equal(await milk.isEnabled(), true);
     assert.equal(await page.locator('[data-sell-stock="wool"]').isEnabled(), true);
-    assert.match(await milk.locator('xpath=..').innerText(), /8 金币／份/);
+    assert.match(await milk.locator('xpath=..').innerText(), /12 金币／份/);
+    const egg = page.locator('[data-sell-stock="egg"]');
+    assert.match(await egg.getAttribute('aria-label'), /获得 18 金币/);
+    assert.match(await egg.locator('xpath=..').innerText(), /4.5 金币／份/);
+    assert.equal(await page.locator('.inventory-grid').evaluate(el => el.scrollWidth > el.clientWidth), false);
     const balance = () => page.evaluate(() => __abc.Store.farm().coins);
+    const beforeEggs = await balance();
+    await egg.click();
+    assert.equal(await balance(), beforeEggs + 18);
+    assert.match(await page.locator('.toast').last().innerText(), /18/);
     const beforeSales = await balance();
     await milk.click();
-    assert.equal(await balance(), beforeSales + 8);
+    assert.equal(await balance(), beforeSales + 12);
     assert.equal(await milk.isDisabled(), true);
     await page.locator('#business-close').click();
     await select('cow');
@@ -145,15 +167,19 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     page.once('dialog', d => d.dismiss());
     await sell.click();
     assert.equal(await page.locator('[data-species="cow"]').count(), 1);
-    assert.equal(await balance(), beforeSales + 8);
+    assert.equal(await balance(), beforeSales + 12);
     page.once('dialog', d => d.accept());
     await sell.click();
     await page.locator('[data-species="cow"]').waitFor({ state: 'detached' });
-    assert.equal(await balance(), beforeSales + 8 + 45);
+    assert.equal(await balance(), beforeSales + 12 + 45);
     await page.locator('#care-shop').click();
     await page.locator('#shop-sell summary').click();
+    assert.match(await page.locator('[data-sell="honey"]').innerText(), /7.5 金币／份/);
+    assert.match(await page.locator('[data-sell="honey"]').getAttribute('aria-label'), /获得 8 金币/);
+    assert.match(await page.locator('[data-sell="wool"]').getAttribute('aria-label'), /获得 16 金币/);
     await page.locator('[data-sell="wool"]').click();
-    assert.equal(await balance(), beforeSales + 8 + 45 + 8);
+    assert.equal(await balance(), beforeSales + 12 + 45 + 16);
+    assert.match(await page.locator('.toast').last().innerText(), /16/);
     assert.equal(await page.evaluate(() => __abc.Store.farm().business.products.wool), 0);
     assert.deepEqual(errors, []);
     console.log('PASS: five-day growth, daily production, milking and shearing at 320px, direct sale and cancellation, and product sales in warehouse and shop.');

@@ -52,7 +52,9 @@ test('one roll per care day survives pending queues, sale, reload, pickup, order
       saved.business.orders[0].wants = { [item]: 2 };
       assert.ok(E.deliver(saved, saved.business.orders[0].id));
       assert.deepEqual(amounts(), { normal: 0, rare: 1, top: 2 });
+      const beforeSale = saved.coins;
       assert.equal(E.sell(saved, item), 3);
+      assert.equal(saved.coins - beforeSale, Math.round(E.ITEMS[item].price * 5.5));
       assert.deepEqual(amounts(), { normal: 0, rare: 0, top: 0 });
     } finally { vm.runInContext('Math.random = originalRandom', context); }
   }
@@ -262,16 +264,34 @@ test('upgrading legacy companions preserves care, stored products and output fro
   assert.equal(E.groundStock(f).egg, 3, 'time alone cannot generate more drops');
 });
 
-test('each species has six current residents; rejected adoptions never change the farm', () => {
+test('one cat and one dog can live together, with six slots per other species', () => {
   const f = fresh();
   for (const type of Object.keys(E.ANIMAL_LIMITS)) {
-    for (let i = 0; i < 6; i++) assert.ok(E.addAnimal(f, type, 1000));
+    const limit = ['cat', 'dog'].includes(type) ? 1 : 6;
+    assert.equal(E.animalCapacity(f, type).limit, limit);
+    for (let i = 0; i < limit; i++) assert.ok(E.addAnimal(f, type, 1000));
     assert.equal(E.animalCapacity(f, type).remaining, 0);
     const saved = JSON.stringify(f);
     assert.equal(E.addAnimal(f, type, 1000), null);
     assert.equal(JSON.stringify(f), saved, 'no charge, care reset or serial advancement');
   }
-  assert.equal(f.animals.length, 48, 'species have independent limits');
+  assert.equal(f.animals.length, 38, 'species have independent limits');
+});
+
+test('legacy pets stay until sold and only an empty slot allows a new pet', () => {
+  for (const type of ['cat', 'dog']) {
+    const f = fresh();
+    f.animals.push({ uid: 'one', type }, { uid: 'two', type });
+    E.start(f, 0);
+    assert.equal(E.animalCapacity(f, type).count, 2);
+    for (const uid of ['one', 'two']) {
+      assert.equal(E.animalCapacity(f, type).remaining, 0);
+      assert.equal(E.addAnimal(f, type), null);
+      assert.ok(E.sellAnimal(f, uid));
+    }
+    assert.ok(E.addAnimal(f, type));
+    assert.equal(E.animalCapacity(f, type).count, 1);
+  }
 });
 
 test('sold animals and their historical serial numbers do not consume current capacity', () => {
@@ -400,6 +420,28 @@ test('adult prices are fixed by species and animal products pay the posted unit 
   }
 });
 
+test('quality sales round only the final lot, credit once, and leave crop prices unchanged', () => {
+  for (const [key, base] of Object.entries({ egg: 3, honey: 5, pearl: 6, milk: 8, wool: 8 })) {
+    for (const [normal, rare, top] of [[0,1,0], [0,2,0], [0,0,1], [2,1,1], [1,2,3]]) {
+      const f = fresh(), b = E.ensure(f), before = f.coins;
+      b.products[key] = normal + rare + top;
+      b.grades = { [key]: { rare, top } };
+      const quote = E.stockQuote(f, key);
+      assert.deepEqual({ ...quote.prices }, { normal: base, rare: base * 1.5, top: base * 2 });
+      assert.equal(quote.total, Math.round(base * (normal + 1.5 * rare + 2 * top)));
+      assert.equal(E.sell(f, key), normal + rare + top);
+      assert.equal(E.sell(f, key), false);
+      assert.equal(f.coins - before, quote.total);
+      assert.equal(E.stockQuote(f, key).total, 0);
+    }
+  }
+  const f = fresh();
+  f.fruit.corn = 3;
+  assert.equal(E.stockQuote(f, 'corn').total, 15);
+  assert.equal(E.sell(f, 'corn'), 3);
+  assert.equal(f.coins, 65);
+});
+
 test('cow and sheep mature in five care days and produce one item per complete adult care day', () => {
   const date = day => new Date(2026, 10, day, 12).getTime();
   let f = fresh();
@@ -469,7 +511,7 @@ test('three complete care days grow the original species with either feeding ord
 
 test('daily allowances persist through reload, roll over at local midnight and belong to each animal', () => {
   let f = fresh(); E.start(f, 0);
-  const a = E.addAnimal(f, 'cat', 0), b = E.addAnimal(f, 'cat', 1);
+  const a = E.addAnimal(f, 'sheep', 0), b = E.addAnimal(f, 'sheep', 1);
   const evening = careTime(9, 23, 59), morning = careTime(10, 0, 0);
   assert.equal(E.careDay(evening), '2026-11-09'); assert.equal(E.careDay(morning), '2026-11-10');
   E.careAnimal(f, a.uid, 'food', evening);
@@ -483,7 +525,7 @@ test('daily allowances persist through reload, roll over at local midnight and b
   assert.equal(E.careAnimal(f, a.uid, 'water', morning).grew, false, 'yesterday’s food cannot pair with today’s water');
   assert.equal(f.care[a.uid].growth, 0);
   assert.equal(E.careAnimal(f, a.uid, 'food', morning).grew, true);
-  assert.equal(f.care[a.uid].growth, E.GROW_MAX / E.GROW_DAYS);
+  assert.equal(f.care[a.uid].growth, E.GROW_MAX / E.growthDays(a.type));
   assert.equal(f.care[a.uid].growCostThirds, 8, 'incomplete-day supplies still count toward real rearing costs');
 });
 

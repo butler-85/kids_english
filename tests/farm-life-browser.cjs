@@ -31,7 +31,7 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     await page.evaluate(() => {
       __abc.Store.farm(f => {
         f.animals = []; f.care = {}; f.food = 20; f.water = 20;
-        for (const type of ['cat', 'dog', 'cat', 'dog', 'chick', 'chick', 'chick', 'chick', 'bee', 'bee', 'bee', 'fish', 'fish', 'fish', 'fish']) __abc.FarmEconomy.addAnimal(f, type);
+        for (const type of ['cat', 'dog', 'cow', 'sheep', 'chick', 'chick', 'chick', 'chick', 'bee', 'bee', 'bee', 'fish', 'fish', 'fish', 'fish']) __abc.FarmEconomy.addAnimal(f, type);
       });
       const voice = __abc.Sound.voice;
       window.__animalCalls = [];

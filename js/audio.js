@@ -493,8 +493,45 @@ const Sound = (() => {
   }
   function ttsIntro(it) { speakSeq([it.L + '!', it.L + ' is for ' + it.word + '!']); }
 
+  // Scores include both speech and music. Short cheers and phase cues use
+  // stopZoo's separate output and cannot interrupt a running score.
+  let zooScore;
+  function playZooScore(clip) {
+    const audio = new Audio('sounds/zoo-v1/' + clip + '.mp3');
+    zooScore = audio;
+    audio.muted = muted;
+    let failed = false, paused = false, lastSeek = -1;
+    function play() {
+      audio.play().catch(error => { if (error.name !== 'AbortError') failed = true; });
+    }
+    play();
+    return {
+      sync(seconds, hidden) {
+        if (audio.error || failed) return false;
+        if (paused !== hidden) {
+          paused = hidden;
+          if (paused) audio.pause();
+          else play();
+        }
+        // Correct late network starts, resume gaps and media clock drift.
+        if (!hidden && audio.readyState >= 1 && !audio.seeking && seconds - lastSeek > .5 &&
+            Math.abs(audio.currentTime - seconds) > .13 && seconds < audio.duration) {
+          audio.currentTime = seconds;
+          lastSeek = seconds;
+        }
+        return true;
+      },
+      stop() {
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        if (zooScore === audio) zooScore = null;
+      },
+    };
+  }
   function setMuted(m) {
     muted = !!m;
+    if (zooScore) zooScore.muted = muted;
     if (muted) {
       // Let an active exercise finish its visual narration flow in silent mode.
       const callbacks = [current, ...queue].filter(Boolean).map(job => job.onDone).filter(Boolean);
@@ -518,7 +555,7 @@ const Sound = (() => {
   });
   window.addEventListener('pagehide', stop);
 
-  return { init, speak, guide, speakSeq, stop, stopAnimals, sfx, zooCue, stopZoo, voice: animalVoice, setMuted, letterIntro, probeSounds,
+  return { init, speak, guide, speakSeq, stop, stopAnimals, sfx, zooCue, stopZoo, playZooScore, voice: animalVoice, setMuted, letterIntro, probeSounds,
            get activeAnimalSounds() { return animalPlayback ? 1 : 0; },
            get muted() { return muted; } };
 })();

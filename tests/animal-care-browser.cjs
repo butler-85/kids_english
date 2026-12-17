@@ -22,8 +22,11 @@ const { createServer, completeAlbum } = require('./preview.cjs');
     const animals = await page.evaluate(() => {
       __abc.Store.farm(f => {
         f.animals=[]; f.care={}; f.food=f.water=50;
-        for (const type of ['cow','sheep','chick','cat','dog','bee','fish']) for (const adult of [false,true]) {
-          const a=__abc.FarmEconomy.addAnimal(f,type); if(adult) f.care[a.uid].growth=5;
+        for (const type of ['cow','sheep','chick','cat','dog','bee','fish']) {
+          const young = __abc.FarmEconomy.addAnimal(f, type);
+          const uid = 'legacy-' + type;
+          f.animals.push({ type, uid });
+          f.care[uid] = { ...f.care[young.uid], growth: 5 };
         }
       });
       __abc.Pets.renderFarmScene(); __abc.Sound.stop();
